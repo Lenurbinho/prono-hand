@@ -1,0 +1,92 @@
+# Cahier des charges — Prono Hand
+
+## 1. Principe du jeu
+- À chaque **journée** du championnat, chaque joueur pronostique **1** (victoire à domicile), **N** (nul) ou **2** (victoire à l'extérieur) sur chaque match.
+- **Les matchs d'Émeraude 2 sont exclus des pronos.** Ils restent affichés dans les résultats et le classement, et comptent dans le calcul des cotes.
+- On ne pronostique pas le score exact.
+- **Les points dépendent d'une cote** calculée par l'appli : un bon prono sur un outsider rapporte plus qu'un bon prono sur un favori.
+- **Bonus ×3** : utilisable **une seule fois dans la saison**. Si le prono est bon, les points gagnés sont multipliés par 3. S'il est faux, le bonus est quand même consommé.
+
+## 2. Comptes et rôles
+- **Connexion par identifiant + mot de passe, SANS email** (décision d'Alexandre). Aucun email n'est demandé ni envoyé aux joueurs.
+  - Technique : Firebase Auth exige un email. On fabrique donc en interne un email factice à partir de l'identifiant, par exemple `identifiant@prono-hand.invalid`. Le joueur ne le voit jamais.
+  - L'identifiant est normalisé (minuscules, sans accents ni espaces) et doit être unique. On le réserve avec un document `usernames/{identifiant}`, protégé par les règles Firestore.
+- **Inscription** libre (identifiant, pseudo affiché, mot de passe). Le compte reste « en attente » tant que l'admin ne l'a pas validé.
+- **Mot de passe oublié, géré par l'admin** (pas d'email de réinitialisation) :
+  1. Sur l'écran de connexion, le joueur clique sur « Mot de passe oublié » et saisit son identifiant. Cela crée une demande dans `resetRequests`.
+  2. L'admin voit la demande dans son écran, vérifie que c'est bien la bonne personne, puis clique sur « Valider ».
+  3. Une GitHub Action, avec `firebase-admin`, génère un **mot de passe provisoire**. Elle tourne toutes les ~10 min, et l'admin peut aussi la lancer à la main avec le bouton « Run workflow ». Le mot de passe provisoire est stocké dans un document lisible **par l'admin uniquement**.
+  4. L'admin transmet ce mot de passe au joueur, en direct ou par SMS. À sa prochaine connexion, le joueur est **obligé de choisir un nouveau mot de passe**. Le mot de passe provisoire est alors effacé.
+  - Il faut l'Action parce que le navigateur ne peut pas changer le mot de passe d'un autre compte : seul `firebase-admin` le peut, et les Cloud Functions sont payantes.
+- Un joueur en attente peut se connecter et consulter, mais **ne peut pas pronostiquer**.
+- **Admin** : Alexandre. Il valide ou refuse les inscrits, et peut corriger les matchs (résultat, date, report).
+- Le rôle admin est défini côté Firebase : un document `admins/{uid}` créé à la main dans la console. Le client ne peut pas se l'attribuer.
+
+## 3. Écrans
+*Charte graphique : inspirée au maximum de Mon Petit Prono pour l'ergonomie et l'ambiance, aux couleurs d'Émeraude (vert émeraude + noir), sans reprendre le nom, le logo ni les visuels de MPP. Détails dans CLAUDE.md, section Design.*
+
+1. **Connexion / inscription**, et écran « compte en attente de validation ».
+2. **Journée en cours** : la liste des matchs avec leur cote 1 / N / 2, le choix du joueur, le compte à rebours avant verrouillage et le bouton bonus.
+3. **Classement des joueurs** : général, plus le classement de la journée.
+4. **Championnat** : le classement FFHB de la poule et les résultats de toutes les journées passées.
+5. **Historique perso** : mes pronos passés, juste ou faux, points gagnés, bonus utilisé.
+6. **Admin** : inscrits à valider, correction manuelle des matchs, bouton « relancer le calcul ».
+
+## 4. Calcul des cotes
+Le modèle doit rester **simple, explicable et stable** :
+- **Point de départ (décision d'Alexandre)** : les cotes du début du jeu se basent sur **les matchs déjà joués cette saison**. Pas de données des saisons précédentes.
+- **Note de force (type Elo)** pour chaque équipe :
+  - à l'initialisation, on rejoue toute la saison déjà disputée dans l'ordre chronologique, au départ depuis une note égale pour tous ;
+  - chaque match fait bouger la note selon le résultat, l'écart de buts (avec un effet plafonné) et la note de l'adversaire.
+- **Avantage à domicile** : quelques points de note ajoutés à l'équipe qui reçoit.
+- **Forme** : léger ajustement selon les 3 derniers matchs.
+- La différence de notes donne les probabilités de victoire domicile, de nul et de victoire extérieur. **Le nul est rare au hand** : sa probabilité de base est faible, de l'ordre de 5 à 10 %, et pourra être ajustée selon le taux de nuls réellement observé dans la poule.
+- **Cote = 1 / probabilité**, bornée entre **1,10 et 6,00**, puis arrondie à 0,05.
+- **Points d'un bon prono = arrondi(10 × cote)**, × 3 si bonus. Prono faux ou absent = 0.
+- La cote affichée au joueur est celle qui compte : elle est **figée au coup d'envoi** et stockée sur le match.
+- Prévoir une petite page « Comment sont calculées les cotes ? » en langage simple.
+
+## 5. Règles particulières
+- **Verrouillage** : par défaut, un match se verrouille à **son coup d'envoi**. Le contrôle est fait par les règles Firestore (`request.time < match.kickoff`).
+- **Match reporté** : par défaut, les pronos sont conservés et le match reste ouvert jusqu'à sa nouvelle date. S'il est annulé, il ne rapporte de points à personne et le bonus éventuellement placé dessus est rendu.
+- **Forfait** : par défaut, il compte comme une victoire normale de l'équipe déclarée gagnante.
+- **Pronos des autres** : par défaut, ils deviennent visibles une fois le match verrouillé.
+
+## 6. Décisions encore ouvertes (à poser à Alexandre en début de première session)
+| Question | Valeur par défaut |
+|---|---|
+| Délai de prono : au coup d'envoi de chaque match, ou au premier match de la journée ? | Chaque match |
+| Bonus : sur un seul match ou sur toute une journée ? | Un seul match |
+| Pronos des autres visibles avant ou après verrouillage ? | Après |
+| Nom de l'appli | « Prono Hand » (provisoire) |
+| ~~Nombre de joueurs attendus~~ | **Tranché : une vingtaine (15 à 25)** |
+| Classements en plus du général (journée, mois) ? | Général + journée |
+| Notifications de rappel ? | Plus tard (optionnel) |
+| Barème : 10 × cote, ça convient ? | Oui |
+
+## 7. Modèle de données Firestore (proposition)
+- `usernames/{identifiant}` : uid (garantit l'unicité des identifiants).
+- `resetRequests/{id}` : identifiant, date, `status` (`pending` / `approved` / `done`), mot de passe provisoire (lisible par l'admin seulement).
+- `users/{uid}` : identifiant, pseudo, `mustChangePassword` (bool), `status` (`pending` / `approved` / `refused`), `bonusMatchId` (null tant que pas utilisé), `totalPoints`.
+- `admins/{uid}` : existence = droits admin.
+- `teams/{teamId}` : nom, nom court, note de force, forme, `isMyTeam` (Émeraude 2).
+- `matches/{matchId}` : journée, date et heure (`kickoff`), domicile, extérieur, `status` (`scheduled` / `live` / `finished` / `postponed` / `cancelled`), score, cotes courantes, cotes figées, `excluded` (true si Émeraude 2), source (`ffhb` / `manual`).
+- `predictions/{matchId}_{uid}` : uid, matchId, choix (`1` / `N` / `2`), `bonus` (bool), points obtenus.
+- `standings/current` : classement FFHB de la poule, recopié par le script.
+- `meta/sync` : date de la dernière synchro réussie et éventuelle erreur. À afficher en discret dans l'admin.
+
+## 8. Feuille de route
+1. **Données FFHB** : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
+2. **Mise en place de Firebase** : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
+3. **GitHub Action** de synchro + calcul des cotes + attribution des points.
+4. **Appli** : connexion/inscription, journée en cours et pronos, bonus.
+5. **Écrans** classement joueurs, championnat et historique.
+6. **Admin** : validation des inscrits, correction manuelle.
+7. **PWA** : manifeste, icônes, installation sur l'écran d'accueil (iPhone et Android), mode hors ligne léger.
+8. **Finitions design** et page « Comment ça marche ». La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).
+9. *(Optionnel)* notifications de rappel.
+
+## 9. Contraintes
+- 100 % gratuit, sans carte bancaire : GitHub Pages, GitHub Actions, Firebase Spark.
+- Compatible tous smartphones récents : Safari iOS et Chrome Android en priorité.
+- Le site FFHB peut changer à tout moment. La synchro doit échouer proprement, en signalant l'erreur dans l'admin, et le plan B manuel doit toujours fonctionner.

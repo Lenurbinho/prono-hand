@@ -1,4 +1,4 @@
-# MPP Émeraude (dépôt `prono-hand`) — contexte projet pour Claude Code
+# Prono Émeraude (dépôt `prono-hand`) — contexte projet pour Claude Code
 
 ## Qui est l'utilisateur
 - Alexandre Brunel. Il joue à **Émeraude 2** (HBC Dol de Bretagne, couleurs **vert émeraude et noir**).

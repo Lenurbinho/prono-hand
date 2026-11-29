@@ -1,0 +1,212 @@
+// Joue avec l'appli dans un vrai navigateur, sur un Firebase simulé.
+// Lancé par GitHub (voir .github/workflows/appli.yml). Photos dans captures/.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdir, readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright';
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { synchroniser } from '../../scripts/jeu/synchro.mjs';
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('À lancer sur l’émulateur uniquement.');
+const app = initializeApp({ projectId: 'demo-prono-hand' });
+const db = getFirestore(app);
+const RACINE = new URL('../../', import.meta.url).pathname;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const URL_APPLI = 'http://127.0.0.1:5050/?emulateur';
+
+let serveur;
+let navigateur;
+let page;
+const erreurs = [];
+const photo = (nom) => page.screenshot({ path: `captures/${nom}.png`, fullPage: true });
+const dans = (h) => new Date(Date.now() + h * 3_600_000).toISOString();
+const jourDans = (h) => dans(h).slice(0, 10);
+
+function donnees(resultat = {}) {
+  const noms = ['Plœuc Hand', 'HBC Hénansal Erquy 1', 'Tinténiac Combourg HBC 2', 'Pays de Dinan HC', 'HB Beaussais Rance Frémur 1', 'SC Mévennais Handball', 'Émeraude 2', 'AL Cancale'];
+  const m = (id, a, b, kickoff, plus = {}) => ({
+    id, journee: 9, kickoff, homeId: `t${a}`, awayId: `t${b}`, home: noms[a], away: noms[b], status: 'scheduled',
+    homeScore: null, awayScore: null, homeHalfTime: null, awayHalfTime: null, outcome: null, resultType: null,
+    excluded: false, rescheduled: false, source: 'ffhb', ...plus,
+  });
+  return {
+    teams: noms.map((name, i) => ({ id: `t${i}`, name })),
+    journees: [
+      { number: 8, startDate: jourDans(-180), endDate: jourDans(-156) },
+      { number: 9, startDate: jourDans(50), endDate: jourDans(60) },
+    ],
+    matches: [
+      m('p1', 0, 2, dans(-170), { journee: 8, status: 'finished', outcome: '1', resultType: 'normal', homeScore: 35, awayScore: 20 }),
+      m('m1', 0, 1, dans(50), resultat), m('m2', 2, 3, dans(51)), m('m3', 4, 5, dans(52)),
+      m('em', 6, 7, dans(49), { excluded: true }),
+    ],
+    standings: [],
+    warnings: [],
+  };
+}
+
+before(async () => {
+  await mkdir('captures', { recursive: true });
+  await synchroniser(db, donnees());
+  serveur = createServer(async (req, res) => {
+    const chemin = normalize(new URL(req.url, 'http://x').pathname).replace(/^\/$/, '/index.html');
+    try {
+      const corps = await readFile(join(RACINE, chemin));
+      res.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream' }).end(corps);
+    } catch {
+      res.writeHead(404).end();
+    }
+  }).listen(5050, '127.0.0.1');
+  navigateur = await chromium.launch();
+  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
+  page = await contexte.newPage();
+  page.setDefaultTimeout(15_000);
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.goto(URL_APPLI);
+});
+after(async () => {
+  await navigateur?.close();
+  serveur?.close();
+});
+
+const choix = (match, valeur) => page.locator(`[data-match="${match}"][data-choix="${valeur}"]`);
+const texte = (t) => page.getByText(t, { exact: false }).first();
+const uidDe = async (id) => (await db.doc(`usernames/${id}`).get()).data().uid;
+
+test('inscription, puis compte en attente', async () => {
+  await page.getByRole('button', { name: 'Créer un compte' }).click();
+  await page.getByLabel('Identifiant').fill('Élodie B.');
+  await texte('Il sera enregistré sous : elodieb').waitFor();
+  await page.getByLabel('Pseudo').fill('Élo');
+  await page.getByLabel('Mot de passe').fill('123');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await texte('au moins 6 caractères').waitFor();
+  await photo('1-inscription');
+  await page.getByLabel('Mot de passe').fill('secret-123');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await texte('Compte en attente').waitFor();
+  await choix('m1', '1').waitFor();
+  assert.equal(await choix('m1', '1').isDisabled(), true);
+  await photo('2-en-attente');
+  const u = (await db.doc(`users/${await uidDe('elodieb')}`).get()).data();
+  assert.equal(u.status, 'pending');
+  assert.equal(u.pseudo, 'Élo');
+});
+
+test('validation en direct, puis pronos enregistrés', async () => {
+  const uid = await uidDe('elodieb');
+  await db.doc(`users/${uid}`).update({ status: 'approved' });
+  await page.locator('[data-match="m1"][data-choix="1"]:enabled').click();
+  await texte('Enregistré').waitFor();
+  await choix('m1', '2').click();
+  await page.waitForFunction(() => document.querySelector('[data-id="m1"] .etat')?.textContent === 'Enregistré');
+  await choix('m2', 'N').click();
+  await page.waitForFunction(() => document.querySelector('[data-id="m2"] .etat')?.textContent === 'Enregistré');
+  assert.equal((await db.doc(`matches/m1/predictions/${uid}`).get()).data().choice, '2');
+  assert.equal(await page.locator('[data-match="em"]').count(), 0);
+  await texte('2/3').waitFor();
+});
+
+test('bonus : poser, déplacer, retirer', async () => {
+  const uid = await uidDe('elodieb');
+  const lire = async () => (await db.doc(`bonuses/${uid}`).get()).data()?.matchId;
+  const gain = await choix('m1', '2').locator('.gain').textContent();
+  await page.locator('[data-bonus="m1"]').click();
+  await texte('Bonus ×3 posé ici').waitFor();
+  assert.equal(await lire(), 'm1');
+  assert.equal(await choix('m1', '2').locator('.gain').textContent(), `+${Number(gain) * 3}`);
+  await page.waitForTimeout(400);
+  await photo('3-pronos');
+  await page.locator('[data-bonus="m2"]').click();
+  await page.locator('[data-bonus="m2"].actif').waitFor();
+  assert.equal(await lire(), 'm2');
+  await page.locator('[data-bonus="m2"]').click();
+  await page.locator('[data-bonus="m2"]:not(.actif)').waitFor();
+  assert.equal(await lire(), undefined);
+  await page.locator('[data-bonus="m1"]').click();
+  await page.locator('[data-bonus="m1"].actif').waitFor();
+});
+
+test('les choix sont toujours là après rechargement', async () => {
+  await page.reload();
+  await page.locator('[data-match="m1"][data-choix="2"].choisi').waitFor();
+  await page.locator('[data-bonus="m1"].actif').waitFor();
+});
+
+test('pas de débordement sur petit téléphone', async () => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const deborde = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  await photo('4-petit-telephone');
+  assert.equal(deborde, false);
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+test('match verrouillé puis terminé : points affichés', async () => {
+  const uid = await uidDe('elodieb');
+  const cote = (await db.doc('matches/m1').get()).data().odds[2];
+  for (const id of ['m1', 'm2', 'm3']) await db.doc(`matches/${id}`).update({ lockAt: new Date(Date.now() - 1000) });
+  await page.locator('[data-match="m1"][data-choix="1"]:disabled').waitFor();
+  await synchroniser(db, donnees({ status: 'finished', outcome: '2', resultType: 'normal', homeScore: 24, awayScore: 29 }));
+  const points = Math.round(Math.round(cote * 100) / 10) * 3;
+  await page.locator('[data-id="m1"] .etat.gagne').waitFor();
+  assert.equal(await page.locator('[data-id="m1"] .etat').textContent(), `+${points} pts`);
+  assert.equal((await db.doc(`users/${uid}`).get()).data().totalPoints, points);
+  await photo('5-resultat');
+});
+
+test('journée précédente, profil et déconnexion', async () => {
+  await page.getByRole('button', { name: 'Journée précédente' }).click();
+  await texte('35 – 20').waitFor();
+  await page.getByRole('button', { name: 'Profil' }).click();
+  await texte('Joueur validé').waitFor();
+  await photo('6-profil');
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page.getByRole('heading', { name: 'Connexion' }).waitFor();
+  await photo('7-connexion');
+});
+
+test('identifiant déjà pris et mauvais mot de passe', async () => {
+  await page.getByLabel('Identifiant').fill('elodieb');
+  await page.getByLabel('Mot de passe').fill('mauvais-mdp');
+  await page.getByRole('button', { name: 'Entrer sur le terrain' }).click();
+  await texte('Identifiant ou mot de passe incorrect').waitFor();
+  await page.getByRole('button', { name: 'Créer un compte' }).click();
+  await page.getByLabel('Identifiant').fill('ELODIEB');
+  await page.getByLabel('Pseudo').fill('Pirate');
+  await page.getByLabel('Mot de passe').fill('secret-456');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await texte('déjà pris').waitFor();
+});
+
+test('mot de passe oublié, puis changement obligatoire', async () => {
+  await page.getByRole('button', { name: 'déjà un compte' }).click();
+  await page.getByRole('button', { name: 'Mot de passe oublié' }).click();
+  await page.getByLabel('Identifiant').fill('elodieb');
+  await page.getByRole('button', { name: 'Prévenir' }).click();
+  await texte('Demande envoyée').waitFor();
+  assert.equal((await db.doc('resetRequests/elodieb').get()).data().status, 'pending');
+
+  const uid = await uidDe('elodieb');
+  await getAuth(app).updateUser(uid, { password: 'provisoire-1' });
+  await db.doc(`users/${uid}`).update({ mustChangePassword: true });
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.getByLabel('Identifiant').fill('elodieb');
+  await page.getByLabel('Mot de passe').fill('provisoire-1');
+  await page.getByRole('button', { name: 'Entrer sur le terrain' }).click();
+  await page.getByLabel('Nouveau mot de passe').fill('definitif-1');
+  await page.getByLabel('Le même').fill('definitif-1');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await choix('m1', '1').waitFor();
+  assert.equal((await db.doc(`users/${uid}`).get()).data().mustChangePassword, false);
+  assert.equal((await db.doc('resetRequests/elodieb').get()).exists, false);
+});
+
+test('compte refusé, et aucune erreur dans la page', async () => {
+  await db.doc(`users/${await uidDe('elodieb')}`).update({ status: 'refused' });
+  await texte('Accès refusé').waitFor();
+  assert.deepEqual(erreurs, []);
+});

@@ -1,4 +1,4 @@
-# MPP Émeraude
+# Prono Émeraude
 
 Jeu de pronostics 1 / N / 2 sur le championnat +16 ans masculins, 1re division territoriale (FFHB, poule 190425), pour les joueurs et proches d'Émeraude 2.
 

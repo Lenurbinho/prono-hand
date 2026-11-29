@@ -9,7 +9,8 @@ export const REGLAGES = {
   nulAttendu: 0.07,
   poidsNulAttendu: 60, // nombre de matchs « fictifs » : évite de surréagir à peu de nuls
   coteMin: 1.1,
-  coteMax: 6,
+  coteMax: 5,
+  resserrement: 0.8, // 1 = cotes brutes ; plus petit = écarts réduits entre favori et outsider
 };
 
 const borner = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -63,7 +64,8 @@ export function calculerNotes(idsEquipes, matchs, r = REGLAGES) {
 
 /** Probabilités d'un match à partir des notes des deux équipes. */
 export function probabilites(dom, ext, tauxNul, r = REGLAGES) {
-  const p = chances(dom.rating + dom.form + r.avantageDomicile - ext.rating - ext.form);
+  const ecart = dom.rating + dom.form + r.avantageDomicile - ext.rating - ext.form;
+  const p = chances(ecart * r.resserrement);
   // Le nul est plus probable entre équipes proches que sur un match déséquilibré.
   const nul = tauxNul * 2 * Math.sqrt(p * (1 - p));
   return { 1: p * (1 - nul), N: nul, 2: (1 - p) * (1 - nul) };

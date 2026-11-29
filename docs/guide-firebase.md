@@ -32,7 +32,7 @@ Les joueurs ne donneront pas d'email : l'appli en fabrique un faux, invisible po
 ## 4. Récupérer la configuration web (publique)
 1. En haut à gauche : **roue dentée** > **Paramètres du projet** > onglet **Général**.
 2. Tout en bas, « Vos applications » : clique sur l'icône **`</>`** (Web).
-3. Nom : `MPP Émeraude`. **Ne coche pas** Firebase Hosting. **Enregistrer l'application**.
+3. Nom : `Prono Émeraude`. **Ne coche pas** Firebase Hosting. **Enregistrer l'application**.
 4. Un bloc `const firebaseConfig = { … }` s'affiche. **Copie-le et colle-le dans la discussion avec Claude.**
 
 Ce bloc n'est pas secret, il sera visible dans l'appli. La protection vient des règles de sécurité.

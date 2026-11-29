@@ -7,9 +7,9 @@ import { classements, evaluer, pointsDeLaCote } from '../scripts/jeu/points.mjs'
 const joue = (id, homeId, awayId, outcome, homeScore, awayScore, kickoff) =>
   ({ id, homeId, awayId, outcome, homeScore, awayScore, kickoff, resultType: 'normal' });
 
-test('cotes : bornées entre 1,10 et 6,00, au pas de 0,05', () => {
+test('cotes : bornées entre 1,10 et 5,00, au pas de 0,05', () => {
   assert.equal(enCote(0.99), 1.1);
-  assert.equal(enCote(0.01), 6);
+  assert.equal(enCote(0.01), 5);
   assert.equal(enCote(0.7), 1.45);
   for (let p = 0.02; p < 1; p += 0.01) assert.ok(Number.isInteger(Math.round(enCote(p) * 1e6) / 5e4));
 });
@@ -21,7 +21,7 @@ test('probabilités : total 1, favori à domicile entre égaux, nul rare', () =>
   assert.ok(p[1] > p[2]);
   assert.ok(Math.abs(p.N - 0.07) < 0.005);
   const ecrase = probabilites({ rating: 2300, form: 0 }, e, 0.07);
-  assert.ok(ecrase.N < 0.02 && ecrase[2] > 0);
+  assert.ok(ecrase.N < 0.03 && ecrase[2] > 0);
 });
 
 test('notes : le vainqueur monte, un large écart compte plus, mais plafonné', () => {
@@ -163,5 +163,5 @@ test('cotes figées au verrouillage, même si un résultat arrive ensuite', () =
 
 test('cotes : calcul complet cohérent', () => {
   const c = calculerCotes({ rating: 1700, form: 0 }, { rating: 1400, form: 0 }, 0.06);
-  assert.ok(c[1] < c[2] && c.N === 6);
+  assert.ok(c[1] < c[2] && c.N === 5);
 });

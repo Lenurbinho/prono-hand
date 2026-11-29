@@ -1,4 +1,4 @@
-# Cahier des charges — MPP Émeraude
+# Cahier des charges — Prono Émeraude
 
 ## 1. Principe du jeu
 - À chaque **journée** du championnat, chaque joueur pronostique **1** (victoire à domicile), **N** (nul) ou **2** (victoire à l'extérieur) sur chaque match.
@@ -41,12 +41,12 @@ Le modèle doit rester **simple, explicable et stable** :
 - **Avantage à domicile** : quelques points de note ajoutés à l'équipe qui reçoit.
 - **Forme** : léger ajustement selon les 3 derniers matchs.
 - La différence de notes donne les probabilités de victoire domicile, de nul et de victoire extérieur. **Le nul est rare au hand** : sa probabilité de base est faible, de l'ordre de 5 à 10 %, et pourra être ajustée selon le taux de nuls réellement observé dans la poule.
-- **Cote = 1 / probabilité**, bornée entre **1,10 et 6,00**, puis arrondie à 0,05.
+- **Cote = 1 / probabilité**, bornée entre **1,10 et 5,00**, puis arrondie à 0,05.
 - **Points d'un bon prono = arrondi(10 × cote)**, × 3 si bonus. Prono faux ou absent = 0.
 - La cote affichée au joueur est celle qui compte : elle est **figée au verrouillage de la journée** et stockée sur le match (avant : au coup d'envoi de chaque match ; modifié pour suivre la décision sur le délai de prono).
 - Prévoir une petite page « Comment sont calculées les cotes ? » en langage simple.
 
-- **Réglages retenus** (`scripts/jeu/cotes.mjs`) : vitesse 60, avantage à domicile 50, écart de buts plafonné à 12, forme jusqu'à ±40. En rejouant la saison (34 matchs testés), le favori gagne environ 3 fois sur 4. Conséquence du plafond à 6,00 : **le nul est presque toujours à 6,00** (60 points).
+- **Réglages retenus** (`scripts/jeu/cotes.mjs`) : vitesse 60, avantage à domicile 50, écart de buts plafonné à 12, forme jusqu'à ±40, **cotes resserrées de 20 %** à la demande d'Alexandre. En rejouant la saison (34 matchs testés), le favori gagne environ 3 fois sur 4. Conséquence du plafond à 5,00 : **le nul est presque toujours à 5,00** (50 points).
 
 ## 5. Règles particulières
 - **Verrouillage** (décision d'Alexandre) : toute la journée se verrouille **au coup d'envoi de son premier match**. Le contrôle est fait par les règles Firestore (`request.time < match.lockAt`). Valeurs par défaut, en place depuis l'étape 3 :
@@ -65,7 +65,7 @@ Le modèle doit rester **simple, explicable et stable** :
 | Délai de prono | **Au premier match de la journée** (toute la journée se verrouille d'un coup) |
 | Bonus ×3 | Un seul match |
 | Pronos des autres | Visibles après verrouillage |
-| Nom de l'appli | **MPP Émeraude** (point de vigilance : « MPP » reprend le nom de Mon Petit Prono, voir CLAUDE.md, section Design) |
+| Nom de l'appli | **Prono Émeraude** (d'abord « MPP Émeraude », abandonné car c'est le nom de Mon Petit Prono) |
 | Nombre de joueurs | Une vingtaine (15 à 25) |
 | Classements | Général + journée |
 | Notifications de rappel | Plus tard (optionnel) |

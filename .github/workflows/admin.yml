@@ -9,6 +9,7 @@ on:
     - cron: '34 6-21 * * *'
 permissions:
   contents: read
+  issues: write # alertes à l'admin
 concurrency: synchro
 jobs:
   admin:
@@ -22,6 +23,7 @@ jobs:
       - id: taches
         run: node scripts/taches-admin.mjs
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - if: steps.taches.outputs.calcul == 'true'
         run: node scripts/synchroniser.mjs

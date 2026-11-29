@@ -96,7 +96,7 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 3. ✅ **GitHub Action** de synchro + calcul des cotes + attribution des points *(faite ; `.github/workflows/synchro.yml`)*. L'Action des mots de passe oubliés et du bouton « relancer le calcul » (toutes les 10 min) est `.github/workflows/admin.yml`.
 4. ✅ **Appli** : connexion/inscription, journée en cours et pronos, bonus *(faite : https://lenurbinho.github.io/prono-hand/ ; parcours testés par `npm run test:appli` sur GitHub)*.
 5. ✅ **Écrans** classement joueurs (général, par journée, fiche de chaque joueur), championnat (classement, résultats), historique (onglet Profil) et pronos des autres après verrouillage *(faits)*.
-6. ✅ **Admin** : onglet Profil > Espace admin *(fait : inscrits, mots de passe oubliés, correction des matchs, état de la mise à jour ; `.github/workflows/admin.yml`)*.
+6. ✅ **Admin** : onglet Profil > Espace admin *(fait : inscrits, mots de passe oubliés, correction des matchs, état de la mise à jour ; `.github/workflows/admin.yml`)*. Alertes à l'admin par ticket GitHub, sans aucun nom (`scripts/jeu/alertes.mjs`).
 7. ✅ **PWA** *(faite)* : manifeste, icônes, installation sur l'écran d'accueil (iPhone et Android), mode hors ligne léger.
 8. ✅ **Finitions design** et page « Comment ça marche » *(faites, à ajuster selon les retours)*. La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).
 9. *(Optionnel)* notifications de rappel.

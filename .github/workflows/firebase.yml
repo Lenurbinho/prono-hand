@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [firestore.rules, firebase.json, 'tests/regles/**', 'scripts/firebase/**', .github/workflows/firebase.yml]
+    paths: [firestore.rules, firebase.json, 'tests/regles/**', 'tests/emulateur/**', 'scripts/jeu/**', 'scripts/firebase/**', .github/workflows/firebase.yml]
 permissions:
   contents: read
 concurrency: firebase

@@ -1,0 +1,32 @@
+# Met à jour les matchs, les cotes et les points dans Firebase.
+# Heures en UTC (Paris = +1 h l'hiver, +2 h l'été). GitHub peut avoir du retard.
+# Lancement à la main : onglet Actions > Synchro > Run workflow.
+name: Synchro
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6,12,17,21 * * 1-5' # semaine : 4 fois par jour
+    - cron: '17 6-23 * * 6' # samedi : toutes les heures
+    - cron: '17 0,7-22 * * 0' # dimanche : toutes les heures
+permissions:
+  contents: read
+  actions: write # pour garder la planification active
+concurrency: synchro
+jobs:
+  synchro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci --omit=dev
+      - run: node scripts/synchroniser.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      # GitHub coupe les tâches planifiées après 60 jours sans activité du dépôt.
+      - if: always()
+        continue-on-error: true
+        run: gh workflow enable synchro.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

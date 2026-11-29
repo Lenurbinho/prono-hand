@@ -8,7 +8,7 @@
   "scripts": {
     "ffhb": "node scripts/recuperer-ffhb.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
-    "test:regles": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-prono-hand \"node --test tests/regles/firestore.test.mjs\""
+    "test:regles": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-prono-hand \"node --test --test-concurrency=1 tests/regles/firestore.test.mjs tests/emulateur/synchro.test.mjs\""
   },
   "dependencies": {
     "firebase-admin": "^14.5.1"

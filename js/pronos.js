@@ -33,6 +33,8 @@ export function ecranPronos(zone, uid, profilInitial) {
 
   const peutJouer = () => profil.status === 'approved';
   const tousLesMatchs = () => [...matchs, ...autres.values()];
+  // Version à jour du match qui porte le bonus, s'il est à l'écran.
+  const matchBonus = () => tousLesMatchs().find((m) => m.id === bonus.matchId) ?? bonus.match;
 
   // ---------- Lecture ----------
   async function chargerPronos(liste) {
@@ -169,7 +171,7 @@ export function ecranPronos(zone, uid, profilInitial) {
     if (!peutJouer() || !pronos.get(m.id)) return null;
     const ici = bonus?.matchId === m.id;
     if (!ouvert(m)) return ici ? el('p.bonus.fige', {}, 'Bonus ×3 joué sur ce match') : null;
-    if (bonus && !ici && !ouvert(bonus.match)) return null; // déjà consommé
+    if (bonus && !ici && !ouvert(matchBonus())) return null; // déjà consommé
     const texte = ici ? 'Bonus ×3 posé ici · retirer' : bonus ? 'Déplacer mon bonus ×3 ici' : 'Jouer mon bonus ×3';
     return el('button.bonus', {
       type: 'button', class: ici ? 'bonus actif' : 'bonus', 'data-bonus': m.id, 'aria-pressed': String(ici),
@@ -263,10 +265,10 @@ export function ecranPronos(zone, uid, profilInitial) {
     if (profil.status === 'pending') {
       contenu.push(el('p.attente', {}, 'Compte en attente : tu pourras pronostiquer dès que l’admin t’aura validé.'));
     }
-    const consomme = bonus && !ouvert(bonus.match);
+    const consomme = bonus && !ouvert(matchBonus());
     if (peutJouer() && !consomme) {
       contenu.push(el('p.rappel-bonus', {}, bonus
-        ? `Ton bonus ×3 : ${bonus.match.home} – ${bonus.match.away}`
+        ? `Ton bonus ×3 : ${matchBonus().home} – ${matchBonus().away}`
         : 'Bonus ×3 disponible, une seule fois dans la saison.'));
     }
     if (!matchs.length) contenu.push(el('p.chargement', {}, 'Chargement des matchs…'));

@@ -43,6 +43,7 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. **Lis-le av
 - **Couleurs : celles d'Émeraude, vert émeraude + noir**, à la place des couleurs de MPP.
 - **Limite** : s'inspirer, pas copier. On ne reprend ni le nom, ni le logo, ni la mascotte, ni les illustrations ou icônes de MPP. Tout est dessiné pour Prono Hand, avec un vocabulaire et des visuels autour du hand.
 - **Au début de l'étape design, demander à Alexandre 3 ou 4 captures d'écran de MPP** (écran des pronos, classement, résultats) pour travailler sur sa vraie référence et pas de mémoire.
+- **Direction retenue (étape 4)** : terrain vert, nuit noire, lignes à la craie ; titres en Big Shoulders Display, textes en Archivo ; l'orange « résine » est réservé au bonus. Alexandre a fourni 3 captures de MPP : on garde les points affichés sur chaque choix et les onglets en bas, sans copier l'habillage.
 - Pas de rendu « standard IA » : pas de dégradés violets, pas de cartes génériques arrondies avec emojis, pas de police Inter par défaut.
 - Pensé **mobile d'abord**, avec de grosses zones tactiles pour choisir 1 / N / 2.
 - Consulter le skill `frontend-design` s'il est disponible.

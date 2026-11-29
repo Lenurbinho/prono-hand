@@ -155,6 +155,7 @@ test('match verrouillé puis terminé : points affichés', async () => {
   await page.locator('[data-id="m1"] .etat.gagne').waitFor();
   assert.equal(await page.locator('[data-id="m1"] .etat').textContent(), `+${points} pts`);
   assert.equal((await db.doc(`users/${uid}`).get()).data().totalPoints, points);
+  assert.equal(await page.locator('.rappel-bonus').count(), 0);
   await photo('5-resultat');
 });
 

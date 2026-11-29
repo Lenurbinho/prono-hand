@@ -33,7 +33,7 @@ export function ecranClassement(zone, uid) {
           type: 'button', 'data-joueur': l.uid, onclick: () => ouvrirJoueur(l),
           'aria-label': `${l.rank}e, ${l.pseudo}, ${l.points} points, ${l.correct} bons pronos sur ${l.played}. Voir ses pronos.`,
         }, barre, el('span.rang', {}, String(l.rank)),
-        el('span.joueur', {}, el('b', {}, l.pseudo), el('small', {}, l.played ? `${l.correct} bons sur ${l.played}` : 'Pas encore de prono compté')),
+        el('span.joueur', {}, el('b', {}, l.pseudo), el('small', {}, l.played ? `${l.correct} ${l.correct > 1 ? 'bons' : 'bon'} sur ${l.played}` : 'Pas encore de prono compté')),
         el('span.total', {}, String(l.points))));
     }));
   }

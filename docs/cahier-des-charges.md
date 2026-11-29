@@ -95,7 +95,7 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 2. ✅ **Mise en place de Firebase** *(faite, voir `docs/guide-firebase.md`)* : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
 3. ✅ **GitHub Action** de synchro + calcul des cotes + attribution des points *(faite ; `.github/workflows/synchro.yml`)*. L'Action des mots de passe oubliés et du bouton « relancer le calcul » (toutes les 10 min) est faite à l'étape 6, avec l'écran admin.
 4. ✅ **Appli** : connexion/inscription, journée en cours et pronos, bonus *(faite : https://lenurbinho.github.io/prono-hand/ ; parcours testés par `npm run test:appli` sur GitHub)*.
-5. **Écrans** classement joueurs, championnat et historique.
+5. ✅ **Écrans** classement joueurs (général, par journée, fiche de chaque joueur), championnat (classement, résultats), historique (onglet Profil) et pronos des autres après verrouillage *(faits)*.
 6. **Admin** : validation des inscrits, correction manuelle.
 7. **PWA** : manifeste, icônes, installation sur l'écran d'accueil (iPhone et Android), mode hors ligne léger.
 8. **Finitions design** et page « Comment ça marche ». La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).

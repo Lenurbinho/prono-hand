@@ -67,20 +67,27 @@ Le modèle doit rester **simple, explicable et stable** :
 | Notifications de rappel | Plus tard (optionnel) |
 | Barème | 10 × cote |
 
-## 7. Modèle de données Firestore (proposition)
-- `usernames/{identifiant}` : uid (garantit l'unicité des identifiants).
-- `resetRequests/{id}` : identifiant, date, `status` (`pending` / `approved` / `done`), mot de passe provisoire (lisible par l'admin seulement).
-- `users/{uid}` : identifiant, pseudo, `mustChangePassword` (bool), `status` (`pending` / `approved` / `refused`), `bonusMatchId` (null tant que pas utilisé), `totalPoints`.
+## 7. Modèle de données Firestore
+Les droits sont dans `firestore.rules`, testés par `npm run test:regles` (sur GitHub, car il faut Java).
+- `usernames/{identifiant}` : uid. L'identifiant fait 3 à 20 caractères (lettres et chiffres).
+- `resetRequests/{identifiant}` : `createdAt`, `status` (`pending` / `approved` / `ready`), `tempPassword` écrit par l'Action (lisible par l'admin seulement). **Le document est supprimé** par le joueur quand il a choisi son nouveau mot de passe : une nouvelle demande devient alors possible.
+- `users/{uid}` : identifiant, pseudo, `mustChangePassword` (bool), `status` (`pending` / `approved` / `refused`), `totalPoints`, `createdAt`.
 - `admins/{uid}` : existence = droits admin.
 - `teams/{teamId}` : nom, nom court, note de force, forme, `isMyTeam` (Émeraude 2).
+- `journees/{numero}` : dates, classement de la journée.
 - `matches/{matchId}` : journée, date et heure (`kickoff`), domicile, extérieur, `status` (`scheduled` / `live` / `finished` / `postponed` / `cancelled`, et `awaiting` : joué, résultat pas encore publié), `lockAt` (heure de verrouillage), `rescheduled` (déplacé hors de son week-end), score, type de résultat (normal / forfait / pénalité), cotes courantes, cotes figées, `excluded` (true si Émeraude 2), source (`ffhb` / `manual`).
-- `predictions/{matchId}_{uid}` : uid, matchId, choix (`1` / `N` / `2`), `bonus` (bool), points obtenus.
+- `matches/{matchId}/predictions/{uid}` : `choice` (`1` / `N` / `2`), `updatedAt`, et `points` ajouté par le script. Placé sous le match pour que la règle « visible seulement après verrouillage » soit infalsifiable.
+- `bonuses/{uid}` : `matchId`, `updatedAt`. Séparé de `users`, qui est lisible par tous : sinon on verrait où les autres posent leur bonus. Déplaçable ou retirable tant que le match n'est pas verrouillé.
+- `history/{uid}` : bilan du joueur, écrit par le script, uniquement sur des matchs verrouillés.
 - `standings/current` : classement FFHB de la poule, recopié par le script.
-- `meta/sync` : date de la dernière synchro réussie et éventuelle erreur. À afficher en discret dans l'admin.
+- `meta/sync` : date de la dernière synchro réussie et éventuelle erreur (admin seulement).
+- `commands/recalc` : `requestedAt`, écrit par le bouton « relancer le calcul », lu par l'Action.
+
+L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, les points ni `lockAt` : il est aussi joueur. C'est le script qui recalcule `lockAt`.
 
 ## 8. Feuille de route
 1. ✅ **Données FFHB** *(fait, voir CLAUDE.md, section Championnat)* : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
-2. **Mise en place de Firebase** : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
+2. **Mise en place de Firebase** *(règles écrites et testées ; installation par Alexandre : `docs/guide-firebase.md`)* : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
 3. **GitHub Action** de synchro + calcul des cotes + attribution des points.
 4. **Appli** : connexion/inscription, journée en cours et pronos, bonus.
 5. **Écrans** classement joueurs, championnat et historique.

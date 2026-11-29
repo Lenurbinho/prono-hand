@@ -1,0 +1,17 @@
+# Vérifie que la récupération FFHB marche depuis les serveurs de GitHub.
+# Se lance à la main : onglet Actions > Test FFHB > Run workflow.
+name: Test FFHB
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run ffhb

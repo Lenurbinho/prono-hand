@@ -1,0 +1,44 @@
+# Teste les règles de sécurité, puis les publie dans Firebase.
+# Se lance à chaque changement des règles, ou à la main :
+# onglet Actions > Firebase > Run workflow.
+name: Firebase
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [firestore.rules, firebase.json, 'tests/regles/**', 'scripts/firebase/**', .github/workflows/firebase.yml]
+permissions:
+  contents: read
+concurrency: firebase
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run test:regles
+  publier:
+    needs: tester
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLE_PRESENTE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - if: env.CLE_PRESENTE == 'false'
+        run: echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT pas encore ajouté, rien n'est publié."
+      - if: env.CLE_PRESENTE == 'true'
+        uses: actions/checkout@v5
+      - if: env.CLE_PRESENTE == 'true'
+        uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - if: env.CLE_PRESENTE == 'true'
+        run: npm ci --omit=dev
+      - if: env.CLE_PRESENTE == 'true'
+        run: node scripts/firebase/installer.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

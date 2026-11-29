@@ -1,0 +1,173 @@
+rules_version = '2';
+
+// Règles de sécurité : ce que chacun a le droit de lire et d'écrire.
+// Elles sont vérifiées par Google, pas par l'appli : impossible de les contourner.
+// Le script GitHub (compte de service) n'est pas soumis à ces règles.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Outils ----------
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    // Peut consulter : joueur en attente ou validé (pas refusé), ou admin.
+    function canRead() {
+      return signedIn() && (me().status in ['pending', 'approved'] || isAdmin());
+    }
+    // Peut jouer : joueur validé, sans mot de passe provisoire à changer.
+    function canPlay() {
+      return signedIn() && me().status == 'approved' && me().mustChangePassword == false;
+    }
+    function matchData(matchId) {
+      return get(/databases/$(database)/documents/matches/$(matchId)).data;
+    }
+    function isOpen(m) {
+      return m.excluded == false
+        && m.status in ['scheduled', 'postponed']
+        && request.time < m.lockAt;
+    }
+    function isLocked(m) { return request.time >= m.lockAt; }
+
+    // ---------- Comptes ----------
+    // L'identifiant doit correspondre à l'adresse factice du compte connecté.
+    match /usernames/{name} {
+      allow get: if signedIn() && resource != null && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && name.matches('^[a-z0-9]{3,20}$')
+        && request.auth.token.email == name + '@prono-hand.invalid'
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if isMe(uid) || canRead();
+      allow list: if canRead();
+
+      // Inscription : toujours « en attente » et à zéro point.
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['identifiant', 'pseudo', 'status', 'mustChangePassword', 'totalPoints', 'createdAt'])
+        && request.resource.data.identifiant is string
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.identifiant)).data.uid == uid
+        && request.resource.data.pseudo is string
+        && request.resource.data.pseudo.size() >= 2
+        && request.resource.data.pseudo.size() <= 20
+        && request.resource.data.status == 'pending'
+        && request.resource.data.mustChangePassword == false
+        && request.resource.data.totalPoints == 0
+        && request.resource.data.createdAt == request.time;
+
+      // Le joueur peut seulement dire « j'ai changé mon mot de passe provisoire ».
+      allow update: if isMe(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChangePassword'])
+        && request.resource.data.mustChangePassword == false;
+
+      // L'admin valide, refuse, ou corrige un pseudo. Il ne touche pas aux points.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pseudo'])
+        && request.resource.data.status in ['pending', 'approved', 'refused']
+        && request.resource.data.pseudo is string
+        && request.resource.data.pseudo.size() >= 2
+        && request.resource.data.pseudo.size() <= 20;
+    }
+
+    // Créé à la main dans la console Firebase, jamais depuis l'appli.
+    match /admins/{uid} {
+      allow get: if isMe(uid);
+    }
+
+    // Mot de passe oublié : une seule demande à la fois par identifiant existant.
+    // Le document contient le mot de passe provisoire : lisible par l'admin seul.
+    match /resetRequests/{name} {
+      allow read: if isAdmin();
+      allow create: if name.matches('^[a-z0-9]{3,20}$')
+        && exists(/databases/$(database)/documents/usernames/$(name))
+        && request.resource.data.keys().hasOnly(['status', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'approved';
+      allow delete: if isAdmin()
+        || (signedIn() && get(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid);
+    }
+
+    // ---------- Championnat (écrit par le script) ----------
+    match /teams/{id} { allow read: if canRead(); }
+    match /journees/{id} { allow read: if canRead(); }
+    match /standings/{id} { allow read: if canRead(); }
+    match /history/{uid} {
+      // Bilan d'un joueur : seulement des matchs déjà verrouillés.
+      allow read: if canRead();
+    }
+    match /meta/{id} { allow read: if isAdmin(); }
+
+    // Bouton « relancer le calcul » : lu par le script à son prochain passage.
+    match /commands/recalc {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['requestedAt'])
+        && request.resource.data.requestedAt == request.time;
+    }
+
+    match /matches/{matchId} {
+      allow read: if canRead();
+
+      // Correction manuelle. Ni les cotes ni l'heure de verrouillage : même
+      // l'admin ne peut pas rouvrir un match lui-même.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['kickoff', 'status', 'homeScore', 'awayScore', 'outcome', 'resultType', 'source'])
+        && request.resource.data.source in ['manual', 'ffhb']
+        && request.resource.data.status in ['scheduled', 'live', 'awaiting', 'finished', 'postponed', 'cancelled']
+        && request.resource.data.outcome in ['1', 'N', '2', null]
+        && (request.resource.data.kickoff == null || request.resource.data.kickoff is timestamp)
+        && (request.resource.data.homeScore == null || request.resource.data.homeScore is int)
+        && (request.resource.data.awayScore == null || request.resource.data.awayScore is int);
+
+      // ---------- Pronos ----------
+      // Cachés aux autres, admin compris, jusqu'au verrouillage.
+      match /predictions/{uid} {
+        allow read: if isMe(uid) || (canRead() && isLocked(matchData(matchId)));
+
+        allow create: if isMe(uid) && canPlay()
+          && isOpen(matchData(matchId))
+          && request.resource.data.keys().hasOnly(['choice', 'updatedAt'])
+          && request.resource.data.choice in ['1', 'N', '2']
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMe(uid) && canPlay()
+          && isOpen(matchData(matchId))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['choice', 'updatedAt'])
+          && request.resource.data.choice in ['1', 'N', '2']
+          && request.resource.data.updatedAt == request.time;
+      }
+    }
+
+    // ---------- Bonus ×3 ----------
+    // Un seul document par joueur : donc un seul bonus dans la saison.
+    // Déplaçable tant que le match choisi n'est pas verrouillé.
+    match /bonuses/{uid} {
+      function validBonus() {
+        return request.resource.data.keys().hasOnly(['matchId', 'updatedAt'])
+          && request.resource.data.matchId is string
+          && request.resource.data.updatedAt == request.time
+          && isOpen(matchData(request.resource.data.matchId))
+          && existsAfter(/databases/$(database)/documents/matches/$(request.resource.data.matchId)/predictions/$(uid));
+      }
+      allow get: if isMe(uid)
+        || (resource != null && canRead() && isLocked(matchData(resource.data.matchId)));
+      allow create: if isMe(uid) && canPlay() && validBonus();
+      allow update: if isMe(uid) && canPlay()
+        && isOpen(matchData(resource.data.matchId))
+        && validBonus();
+      allow delete: if isMe(uid) && canPlay() && isOpen(matchData(resource.data.matchId));
+    }
+  }
+}

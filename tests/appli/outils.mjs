@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('À lancer sur l’émulateur uniquement.');
 const RACINE = new URL('../../', import.meta.url).pathname;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 export async function vider(db) {
   for (const c of await db.listCollections()) await db.recursiveDelete(c);

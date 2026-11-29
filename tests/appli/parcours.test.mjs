@@ -115,6 +115,23 @@ test('les choix sont toujours là après rechargement', async () => {
   await page.locator('[data-bonus="m1"].actif').waitFor();
 });
 
+test('hors ligne : on consulte, mais rien ne part', async () => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await page.context().setOffline(true);
+  await page.reload();
+  await texte('Hors ligne').waitFor();
+  await page.locator('[data-match="m1"][data-choix="2"].choisi').waitFor();
+  await photo('15-hors-ligne');
+  await choix('m1', '1').click();
+  await texte('ne peut pas partir').waitFor();
+  assert.equal(await page.locator('[data-match="m1"][data-choix="2"].choisi').count(), 1);
+  await page.context().setOffline(false);
+  await page.waitForFunction(() => document.querySelector('.hors-ligne').textContent === '');
+  await page.reload();
+  await page.locator('[data-match="m1"][data-choix="2"].choisi:enabled').waitFor();
+});
+
 test('pas de débordement sur petit téléphone', async () => {
   await page.setViewportSize({ width: 320, height: 640 });
   const deborde = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -180,6 +197,7 @@ test('journée précédente, profil et déconnexion', async () => {
   await texte('35 – 20').waitFor();
   await page.getByRole('button', { name: 'Profil' }).click();
   await texte('Joueur validé').waitFor();
+  await texte('Mettre l’appli sur l’écran d’accueil').waitFor();
   await page.locator('.historique .juste').waitFor();
   await texte('bonus ×3').waitFor();
   await photo('6-profil');

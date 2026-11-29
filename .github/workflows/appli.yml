@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [index.html, 'js/**', 'css/**', 'icones/**', 'scripts/jeu/**', 'tests/appli/**', firestore.rules, firebase.json, .github/workflows/appli.yml]
+    paths: [index.html, sw.js, manifest.webmanifest, 'js/**', 'css/**', 'icones/**', 'scripts/jeu/**', 'tests/appli/**', firestore.rules, firebase.json, .github/workflows/appli.yml]
 permissions:
   contents: read
 jobs:

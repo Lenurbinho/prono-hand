@@ -6,9 +6,11 @@ import {
 import { ecranAdmin, suivreAFaire } from './admin.js';
 import { ecranChampionnat } from './championnat.js';
 import { ecranClassement } from './classement.js';
+import { preparerAppli } from './installation.js';
 import { ecranPronos } from './pronos.js';
 import { dessin, el } from './outils.js';
 
+preparerAppli();
 const racine = document.getElementById('appli');
 const afficher = (...contenu) => racine.replaceChildren(...contenu);
 
@@ -124,6 +126,8 @@ onAuthStateChanged(auth, (u) => {
   stopProfil = onSnapshot(doc(db, 'users', u.uid), { includeMetadataChanges: true }, (d) => {
     // Attend que Google ait bien reçu la fiche : avant, toute lecture serait refusée.
     if (d.metadata.hasPendingWrites) return;
+    // Fiche absente de la copie locale : attendre la vraie réponse de Google.
+    if (!d.exists() && d.metadata.fromCache) return;
     profil = d.data() ?? null;
     profilLu = true;
     actualiser();

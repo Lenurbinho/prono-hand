@@ -4,12 +4,11 @@ import {
   signInWithEmailAndPassword, signOut, updateDoc, updatePassword, writeBatch,
 } from './firebase.js';
 import { suivreHistorique } from './historique.js';
-import { annoncer, dessin, el, normaliser } from './outils.js';
+import { blocInstallation } from './installation.js';
+import { annoncer, el, normaliser } from './outils.js';
 
 const DOMAINE = '@prono-hand.invalid'; // adresse factice, jamais montrée au joueur
 const MDP_MIN = 6;
-
-export const LOGO = `<svg viewBox="0 0 64 64"><path fill="#00a86b" d="M20 6h24l14 14v24L44 58H20L6 44V20z"/><path fill="#00c67e" d="M20 6h24l-6 12H26z"/><path fill="#007a4e" d="M20 58h24l-6-12H26z"/><path fill="none" stroke="#06130d" stroke-width="2" d="M26 18h12l8 8v12l-8 8H26l-8-8V26z"/><path fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" d="M24 40a12 12 0 0 1 16 0"/><circle cx="32" cy="29" r="4.5" fill="#fff"/></svg>`;
 
 const ERREURS = {
   'auth/invalid-credential': 'Identifiant ou mot de passe incorrect.',
@@ -76,7 +75,7 @@ async function enregistrerProfil(uid, identifiant, pseudo) {
 
 function cadre(titre, contenu) {
   return el('main.porte', {},
-    el('header.enseigne', {}, dessin(LOGO, 'logo'), el('h1', {}, 'Prono', el('br'), 'Émeraude'),
+    el('header.enseigne', {}, el('img.logo', { src: 'icones/logo.svg', alt: '', width: 60, height: 60 }), el('h1', {}, 'Prono', el('br'), 'Émeraude'),
       el('p', {}, '1, N ou 2 ? Le championnat d’Émeraude 2, match par match.')),
     el('section.panneau', {}, el('h2', {}, titre), contenu));
 }
@@ -191,13 +190,15 @@ export function ecranRefuse() {
 
 export function ecranProfil(zone, uid, profilInitial, ouvrirAdmin) {
   const acces = el('div', {});
+  const installation = blocInstallation();
   const fiche = el('div', {});
   const passes = el('div', {}, el('p.chargement', {}, 'Chargement…'));
   const majProfil = (profil) => fiche.replaceChildren(ficheProfil(profil));
   majProfil(profilInitial);
-  zone.replaceChildren(fiche, acces, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
+  zone.replaceChildren(fiche, acces, installation.bloc, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
     el('div.sortie', {}, el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter')));
-  const arreter = suivreHistorique(uid, (elements) => passes.replaceChildren(...elements));
+  const stopHistorique = suivreHistorique(uid, (elements) => passes.replaceChildren(...elements));
+  const arreter = () => { stopHistorique(); installation.arreter(); };
   // Bouton visible seulement pour l'admin ; nombre = null pour un joueur normal.
   const majAdmin = (nombre) => acces.replaceChildren(...(nombre === null ? [] : [
     el('div.acces-admin', {}, el('button.principal', { type: 'button', onclick: ouvrirAdmin },

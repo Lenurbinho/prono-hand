@@ -1,7 +1,9 @@
 // Connexion à Firebase (bibliothèque officielle de Google).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { connectFirestoreEmulator, getFirestore } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {
+  connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 // Tests automatiques seulement : jamais actif sur le vrai site.
@@ -10,7 +12,10 @@ const simule =
 
 const app = initializeApp(simule ? { ...firebaseConfig, projectId: 'demo-prono-hand' } : firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Garde une copie des données sur le téléphone, pour consulter sans réseau.
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
 auth.languageCode = 'fr';
 
 if (simule) {

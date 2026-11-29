@@ -21,6 +21,7 @@ export function ecranPronos(zone, uid, profilInitial) {
   let verrouConnu = '';
   const pronos = new Map(); // matchId -> choix
   const envois = new Map(); // matchId -> 'envoi' | 'ok' | 'erreur'
+  const enSuspens = new Set(); // matchs dont le choix n'est pas encore parti
   const devoiles = new Map(); // matchId -> pronos des joueurs (null pendant le chargement)
   let joueurs = null; // uid -> pseudo
   const arrets = [];
@@ -39,6 +40,9 @@ export function ecranPronos(zone, uid, profilInitial) {
         const d = await getDoc(doc(db, 'matches', m.id, 'predictions', uid));
         // Ne pas écraser un choix fait pendant le chargement.
         if (!envois.has(m.id)) pronos.set(m.id, d.data()?.choice ?? null);
+        // Choix fait juste avant une coupure, pas encore reçu par Google.
+        if (d.metadata.hasPendingWrites && !envois.has(m.id)) enSuspens.add(m.id);
+        else enSuspens.delete(m.id);
       } catch {
         pronos.delete(m.id);
       }
@@ -108,6 +112,7 @@ export function ecranPronos(zone, uid, profilInitial) {
   async function choisir(m, choix) {
     if (!peutJouer()) return annoncer('Ton compte doit d’abord être validé par l’admin.', 'ko');
     if (!ouvert(m)) return annoncer('Trop tard, ce match est verrouillé.', 'ko');
+    if (!navigator.onLine) return annoncer('Hors ligne : ton prono ne peut pas partir.', 'ko');
     if (pronos.get(m.id) === choix || envois.get(m.id) === 'envoi') return undefined;
     const avant = pronos.get(m.id) ?? null;
     pronos.set(m.id, choix);
@@ -126,6 +131,7 @@ export function ecranPronos(zone, uid, profilInitial) {
 
   async function basculerBonus(m) {
     const actif = bonus?.matchId === m.id;
+    if (!navigator.onLine) return annoncer('Hors ligne : ton bonus ne peut pas partir.', 'ko');
     try {
       const ref = doc(db, 'bonuses', uid);
       if (actif) await deleteDoc(ref);
@@ -134,6 +140,7 @@ export function ecranPronos(zone, uid, profilInitial) {
     } catch (e) {
       annoncer(refus(e), 'ko');
     }
+    return undefined;
   }
 
   // ---------- Pronos des autres (lisibles seulement après verrouillage) ----------
@@ -220,7 +227,7 @@ export function ecranPronos(zone, uid, profilInitial) {
     }
     if (m.status === 'cancelled') return el('span.etat', {}, 'Annulé');
     if (!ouvert(m)) return el('span.etat', {}, { live: 'En cours', awaiting: 'Résultat attendu' }[m.status] ?? 'Verrouillé');
-    if (envoi === 'envoi') return el('span.etat', {}, 'Envoi…');
+    if (envoi === 'envoi' || (!envoi && enSuspens.has(m.id))) return el('span.etat', {}, 'Envoi…');
     if (pronos.get(m.id)) return el('span.etat.ok', {}, 'Enregistré');
     return null;
   }
@@ -322,10 +329,18 @@ export function ecranPronos(zone, uid, profilInitial) {
   demarrer().catch(() => zone.replaceChildren(el('p.chargement', {}, 'Impossible de charger le calendrier. Vérifie ta connexion.')));
   const horloge = setInterval(majDecompte, 1000);
 
+  // Au retour du réseau, vérifie que les choix en suspens sont bien partis.
+  const auRetour = () => {
+    for (const id of enSuspens) { pronos.delete(id); envois.delete(id); }
+    if (enSuspens.size) chargerPronos(tousLesMatchs());
+  };
+  addEventListener('online', auRetour);
+
   return {
     majProfil(p) { profil = p; dessiner(); },
     arreter() {
       clearInterval(horloge);
+      removeEventListener('online', auRetour);
       stopJournee();
       for (const stop of arrets) stop();
     },

@@ -81,7 +81,7 @@ svg { display: block; width: 100%; height: 100%; }
   position: relative; overflow: hidden; background: var(--sol); text-align: center;
   padding: calc(18px + env(safe-area-inset-top)) 16px 20px;
 }
-.lignes { position: absolute; inset: 0; color: rgb(241 247 242 / .26); }
+.lignes { position: absolute; inset: 0; color: rgb(241 247 242 / .16); }
 .terrain > :not(.lignes) { position: relative; }
 .navette { display: flex; align-items: center; justify-content: space-between; }
 .terrain h1 { font: 900 84px/.84 var(--titre); }

@@ -5,7 +5,7 @@ import {
 import { annoncer, cote, dessin, duree, el, heureLisible, jourLisible } from './outils.js';
 import { pointsDeLaCote } from '../scripts/jeu/points.mjs';
 
-const TERRAIN = `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMin slice"><g fill="none" stroke="currentColor" stroke-width="3"><path d="M60 0c0 80 60 125 140 125S340 80 340 0"/><path stroke-dasharray="14 11" d="M8 0c0 105 80 160 192 160S392 105 392 0"/><path d="M178 88h44"/></g></svg>`;
+const TERRAIN = `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMin slice"><g fill="none" stroke="currentColor" stroke-width="3"><path d="M60 0c0 80 60 125 140 125S340 80 340 0"/><path stroke-dasharray="14 11" d="M8 0c0 105 80 160 192 160S392 105 392 0"/></g></svg>`;
 const FLECHE = `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" d="M15 4l-8 8 8 8"/></svg>`;
 
 const enDate = (t) => t?.toDate?.() ?? null;
@@ -251,8 +251,9 @@ export function ecranPronos(zone, uid, profilInitial) {
     p.textContent = reste > 0 ? `Verrouillage dans ${duree(reste)}` : 'Journée verrouillée';
     // Redessine à l'instant où un match se verrouille.
     const etat = tousLesMatchs().map((m) => (ouvert(m) ? 1 : 0)).join('');
-    if (verrouConnu && etat !== verrouConnu) dessiner();
-    verrouConnu = etat;
+    const change = verrouConnu !== etat;
+    verrouConnu = etat; // avant de redessiner, sinon les deux fonctions s'appellent sans fin
+    if (change) dessiner();
   }
 
   function dessiner() {

@@ -36,7 +36,7 @@ const JOUR = new Intl.DateTimeFormat('fr-FR', { ...ZONE, weekday: 'long', day: '
 const HEURE = new Intl.DateTimeFormat('fr-FR', { ...ZONE, hour: '2-digit', minute: '2-digit' });
 
 export const jourLisible = (date) => {
-  const t = JOUR.format(date);
+  const t = JOUR.format(date).replace(/ 1 /, ' 1er ');
   return t[0].toUpperCase() + t.slice(1);
 };
 export const heureLisible = (date) => HEURE.format(date).replace(':', ' h ');

@@ -241,3 +241,26 @@ test('mot de passe provisoire : lu par l’admin seul, validé par l’admin, ef
   await assertFails(deleteDoc(doc(base('bruno'), 'resetRequests', 'alice')));
   await assertSucceeds(deleteDoc(doc(base('alice'), 'resetRequests', 'alice')));
 });
+
+test('notifications : chacun son appareil, vraie adresse, clé privée cachée', async () => {
+  const appareil = (db, id, plus = {}) => setDoc(doc(db, 'devices', id), {
+    uid: 'alice', endpoint: 'https://fcm.googleapis.com/fcm/send/abc', p256dh: 'x', auth: 'y', welcomed: false, createdAt: serverTimestamp(), ...plus,
+  });
+  await assertSucceeds(appareil(base('alice'), 'alice_0f'));
+  await assertSucceeds(appareil(base('alice'), 'alice_0f'));
+  await assertSucceeds(getDoc(doc(base('alice'), 'devices', 'alice_0f')));
+  await assertFails(appareil(base('alice'), 'bruno_0f'));
+  await assertFails(appareil(base('alice'), 'alice_zz'));
+  await assertFails(appareil(base('alice'), 'alice_0f', { uid: 'bruno' }));
+  await assertFails(appareil(base('alice'), 'alice_0f', { endpoint: 'https://pirate.fr/x' }));
+  await assertFails(appareil(base('alice'), 'alice_0f', { endpoint: 'https://fcm.googleapis.com.pirate.fr/x' }));
+  await assertFails(appareil(base('alice'), 'alice_0f', { welcomed: true }));
+  await assertFails(appareil(base('refuse'), 'refuse_0f', { uid: 'refuse' }));
+  await assertFails(getDoc(doc(base('bruno'), 'devices', 'alice_0f')));
+  await assertFails(getDoc(doc(base('chef'), 'devices', 'alice_0f')));
+  await assertFails(deleteDoc(doc(base('bruno'), 'devices', 'alice_0f')));
+  await assertSucceeds(deleteDoc(doc(base('alice'), 'devices', 'alice_0f')));
+  await assertFails(getDoc(doc(base('chef'), 'secrets', 'push')));
+  await assertSucceeds(getDoc(doc(base('alice'), 'config', 'push')));
+  await assertFails(setDoc(doc(base('chef'), 'config', 'push'), { publicKey: 'x' }));
+});

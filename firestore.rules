@@ -98,6 +98,24 @@ service cloud.firestore {
         || (signedIn() && get(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid);
     }
 
+    // ---------- Notifications ----------
+    match /config/push { allow get: if canRead(); }
+    // Appareils d'un joueur, visibles de lui seul. La clé privée (secrets/) n'est lisible par personne.
+    match /devices/{id} {
+      function mine() { return signedIn() && id.matches(request.auth.uid + '_[0-9a-f]{2}'); }
+      allow get, delete: if mine();
+      allow create, update: if mine() && canRead()
+        && request.resource.data.keys().hasOnly(['uid', 'endpoint', 'p256dh', 'auth', 'welcomed', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.size() < 1000
+        && request.resource.data.endpoint.matches('^https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|[a-z0-9-]+[.]notify[.]windows[.]com)/.*$')
+        && request.resource.data.p256dh is string && request.resource.data.p256dh.size() < 200
+        && request.resource.data.auth is string && request.resource.data.auth.size() < 100
+        && request.resource.data.welcomed == false
+        && request.resource.data.createdAt == request.time;
+    }
+
     // ---------- Championnat (écrit par le script) ----------
     match /teams/{id} { allow read: if canRead(); }
     match /journees/{id} { allow read: if canRead(); }

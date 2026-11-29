@@ -5,6 +5,7 @@ import {
 } from './firebase.js';
 import { suivreHistorique } from './historique.js';
 import { blocInstallation } from './installation.js';
+import { blocRappels, couperRappels } from './notifications.js';
 import { annoncer, el, normaliser } from './outils.js';
 import { ecranRegles } from './regles.js';
 
@@ -197,10 +198,17 @@ export function ecranProfil(zone, uid, profilInitial, ouvrirAdmin, ouvrirRegles)
   const passes = el('div', {}, el('p.chargement', {}, 'Chargement…'));
   const majProfil = (profil) => fiche.replaceChildren(ficheProfil(profil));
   majProfil(profilInitial);
-  zone.replaceChildren(fiche, acces, installation.bloc, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
+  zone.replaceChildren(fiche, acces, installation.bloc, blocRappels(uid), el('h2.titre-section', {}, 'Mes pronos passés'), passes,
     el('div.sortie', {},
       el('button.secondaire', { type: 'button', onclick: ouvrirRegles }, 'Comment ça marche ?'),
-      el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter')));
+      el('button.secondaire', {
+        type: 'button',
+        async onclick() {
+          // Sinon ce téléphone recevrait encore les rappels de ce joueur.
+          await Promise.race([couperRappels(uid).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))]);
+          await signOut(auth);
+        },
+      }, 'Se déconnecter')));
   const stopHistorique = suivreHistorique(uid, (elements) => passes.replaceChildren(...elements));
   const arreter = () => { stopHistorique(); installation.arreter(); };
   // Bouton visible seulement pour l'admin ; nombre = null pour un joueur normal.

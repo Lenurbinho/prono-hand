@@ -53,7 +53,22 @@ def png(taille, part):
     return img.resize((taille, taille), Image.LANCZOS)
 
 
-(SORTIE / "logo.svg").write_text(svg(), encoding="utf-8")
+def badge(taille):
+    """Petite icône blanche sur fond transparent, pour la barre d'état Android."""
+    n = taille * 4
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    k = n / 40
+    p = lambda pts: [((x - 12) * k, (y - HAUT + 4) * k) for x, y in pts]
+    for t in TRAITS:
+        d.line(p(t), fill="white", width=round(3 * k), joint="curve")
+    x, y, r = BALLE
+    d.ellipse(p([(x - r, y - r), (x + r, y + r)]), fill="white")
+    return img.resize((taille, taille), Image.LANCZOS)
+
+
+badge(96).save(SORTIE / "badge-96.png", optimize=True)
+(SORTIE / "logo.svg").write_text(svg(), encoding="utf-8", newline="\n")
 png(192, 0.86).save(SORTIE / "icone-192.png", optimize=True)
 png(512, 0.86).save(SORTIE / "icone-512.png", optimize=True)
 png(512, 0.66).save(SORTIE / "icone-masque-512.png", optimize=True)

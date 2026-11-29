@@ -8,11 +8,12 @@
   "scripts": {
     "ffhb": "node scripts/recuperer-ffhb.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
-    "test:regles": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-prono-hand \"node --test --test-concurrency=1 tests/regles/firestore.test.mjs tests/emulateur/synchro.test.mjs tests/emulateur/alertes.test.mjs\"",
+    "test:regles": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-prono-hand \"node --test --test-concurrency=1 tests/regles/firestore.test.mjs tests/emulateur/synchro.test.mjs tests/emulateur/alertes.test.mjs tests/emulateur/rappels.test.mjs\"",
     "test:appli": "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore --project demo-prono-hand \"node --test --test-concurrency=1 tests/appli/parcours.test.mjs tests/appli/admin.test.mjs\""
   },
   "dependencies": {
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "^14.5.1",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

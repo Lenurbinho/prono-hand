@@ -1,10 +1,10 @@
 // Permet d'ouvrir l'appli sans réseau. Avec du réseau, on prend toujours la dernière version.
-const CACHE = 'prono-2';
+const CACHE = 'prono-3';
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 const FICHIERS = [
   './', 'css/style.css', 'manifest.webmanifest', 'icones/logo.svg', 'icones/icone-192.png',
   'js/admin.js', 'js/app.js', 'js/championnat.js', 'js/classement.js', 'js/comptes.js', 'js/firebase-config.js',
-  'js/firebase.js', 'js/historique.js', 'js/installation.js', 'js/navigation.js', 'js/outils.js', 'js/pronos.js', 'js/regles.js',
+  'js/firebase.js', 'js/historique.js', 'js/installation.js', 'js/navigation.js', 'js/notifications.js', 'js/outils.js', 'js/pronos.js', 'js/regles.js',
   'scripts/jeu/cotes.mjs', 'scripts/jeu/points.mjs',
   `${SDK}firebase-app.js`, `${SDK}firebase-auth.js`, `${SDK}firebase-firestore.js`,
 ];
@@ -59,6 +59,22 @@ async function reserveDabord(e) {
   e.waitUntil(ranger(e.request.url, r.clone()));
   return r;
 }
+
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data?.json() ?? {}; } catch { /* message illisible : texte par défaut */ }
+  e.waitUntil(self.registration.showNotification(m.title ?? 'Prono Émeraude', {
+    body: m.body ?? '', tag: m.tag ?? 'prono', icon: 'icones/icone-192.png', badge: 'icones/badge-96.png', lang: 'fr',
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+    const ouverte = fenetres.find((f) => f.url.startsWith(self.registration.scope));
+    return ouverte ? ouverte.focus() : self.clients.openWindow(self.registration.scope);
+  }));
+});
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;

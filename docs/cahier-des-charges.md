@@ -68,7 +68,7 @@ Le modèle doit rester **simple, explicable et stable** :
 | Nom de l'appli | **Prono Émeraude** (d'abord « MPP Émeraude », abandonné car c'est le nom de Mon Petit Prono) |
 | Nombre de joueurs | Une vingtaine (15 à 25) |
 | Classements | Général + journée |
-| Notifications de rappel | Plus tard (optionnel) |
+| Notifications de rappel | Oui (étape 9, faite) |
 | Barème | 10 × cote |
 
 ## 7. Modèle de données Firestore
@@ -99,7 +99,7 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 6. ✅ **Admin** : onglet Profil > Espace admin *(fait : inscrits, mots de passe oubliés, correction des matchs, état de la mise à jour ; `.github/workflows/admin.yml`)*. Alertes à l'admin par ticket GitHub, sans aucun nom (`scripts/jeu/alertes.mjs`).
 7. ✅ **PWA** *(faite)* : manifeste, icônes, installation sur l'écran d'accueil (iPhone et Android), mode hors ligne léger.
 8. ✅ **Finitions design** et page « Comment ça marche » *(faites, à ajuster selon les retours)*. La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).
-9. *(Optionnel)* notifications de rappel.
+9. ✅ **Notifications de rappel** *(faites)* : la veille puis 2 h avant le verrouillage, aux joueurs validés à qui il manque des pronos ; aussi pour l'admin. Standard Web Push, envoyé par `scripts/taches-admin.mjs`. Clés dans Firestore (`secrets/push`, privée ; `config/push`, publique), appareils dans `devices/{uid}_{xx}`.
 
 ## 9. Contraintes
 - 100 % gratuit, sans carte bancaire : GitHub Pages, GitHub Actions, Firebase Spark.

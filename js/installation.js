@@ -12,8 +12,8 @@ addEventListener('beforeinstallprompt', (e) => {
 });
 addEventListener('appinstalled', () => { invitation = null; prevenir(); });
 
-const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const iPhone = () =>
+export const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const iPhone = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** Bloc « Installer l'appli ». Renvoie { bloc, arreter }. */

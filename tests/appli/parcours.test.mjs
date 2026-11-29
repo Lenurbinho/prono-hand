@@ -214,9 +214,35 @@ test('journée précédente, profil et déconnexion', async () => {
   await texte('Mettre l’appli sur l’écran d’accueil').waitFor();
   await page.locator('.historique .juste').waitFor();
   await texte('bonus ×3').waitFor();
+  // Faux service de notification : le vrai n'existe pas dans ce navigateur de test.
+  await page.context().grantPermissions(['notifications']);
+  await page.evaluate(() => {
+    let abonne = null;
+    const faux = {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/test',
+      toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/test', keys: { p256dh: 'cle', auth: 'auth' } }),
+      unsubscribe: async () => { abonne = null; return true; },
+    };
+    PushManager.prototype.getSubscription = async () => abonne;
+    PushManager.prototype.subscribe = async () => { abonne = faux; return faux; };
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Notification.requestPermission = async () => 'granted';
+  });
+  await db.doc('config/push').set({ publicKey: 'BOr0' });
+  await page.getByRole('button', { name: 'Classement', exact: true }).click();
+  await page.getByRole('button', { name: 'Profil' }).click();
+  await page.getByRole('button', { name: 'Activer les rappels' }).click();
+  await texte('Activés sur cet appareil').waitFor();
+  assert.equal((await db.collection('devices').get()).docs[0].data().uid, await uidDe('elodieb'));
+  await page.getByRole('button', { name: 'Couper' }).click();
+  await page.getByRole('button', { name: 'Activer les rappels' }).waitFor();
+  assert.equal((await db.collection('devices').get()).size, 0);
+  await page.getByRole('button', { name: 'Activer les rappels' }).click();
+  await texte('Activés sur cet appareil').waitFor();
   await photo('6-profil');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByRole('heading', { name: 'Connexion' }).waitFor();
+  assert.equal((await db.collection('devices').get()).size, 0); // coupés à la déconnexion
   await photo('7-connexion');
   await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
   await texte('Le bonus ×3').waitFor();

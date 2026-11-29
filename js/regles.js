@@ -40,6 +40,8 @@ export function ecranRegles(retour) {
     partie('Le verrouillage',
       'Toute la journée se ferme au coup d’envoi de son premier match à pronostiquer. Jusque-là, tu peux changer d’avis.',
       'Les pronos des autres restent cachés jusqu’à ce moment, même pour l’admin. Les cotes sont figées au même instant.'),
+    partie('Les rappels',
+      'Active-les dans Profil : une notification la veille, puis 2 h avant le verrouillage, seulement s’il te manque des pronos.'),
     partie('Comment sont calculées les cotes ?',
       liste(
         'Chaque équipe a une note de force. Au départ, toutes les équipes ont la même.',

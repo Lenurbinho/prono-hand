@@ -33,7 +33,7 @@ async function aTraiter(db) {
 }
 
 /** Renvoie 'alerte', 'ferme' ou 'rien'. */
-export async function alerter(db, tickets) {
+export async function alerter(db, tickets, aussi = async () => {}) {
   const memoire = db.doc('meta/alertes'); // lisible par l'admin seul
   const connues = (await memoire.get()).data()?.cles ?? [];
   const etat = await aTraiter(db);
@@ -44,6 +44,7 @@ export async function alerter(db, tickets) {
   let resultat = 'rien';
   if (nouveau) {
     await tickets.prevenir(TITRE, `@Lenurbinho ${texteAlerte(etat)}.\n\n${LIEN} > Profil > Espace admin`);
+    await aussi(texteAlerte(etat)).catch(() => {});
     resultat = 'alerte';
   } else if (!etat.cles.length) {
     await tickets.fermer(TITRE);

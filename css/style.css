@@ -266,6 +266,9 @@ a.lien { display: inline-flex; align-items: center; }
 .installer h2 { font: 800 24px/1.05 var(--titre); margin-bottom: 12px; }
 .installer ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 .installer .principal { width: 100%; }
+.installer p + .principal { margin-top: 12px; }
+.installer .gestes { align-items: center; justify-content: space-between; }
+.installer .etat { margin: 0; }
 
 /* ---------- Finitions ---------- */
 .terrain .decompte { display: inline-block; padding: 0 10px; background: var(--sol); }

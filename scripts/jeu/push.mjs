@@ -1,5 +1,5 @@
 // Envoi des notifications (standard Web Push, gratuit, sans service payant).
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 
 const SITE = 'https://lenurbinho.github.io/prono-hand/';
 

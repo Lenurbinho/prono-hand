@@ -19,6 +19,7 @@ export function ecranPronos(zone, uid, profilInitial) {
   let bonus = null; // { matchId, ouvert }
   let stopJournee = () => {};
   let verrouConnu = '';
+  let bonusEnCours = false;
   const pronos = new Map(); // matchId -> choix
   const envois = new Map(); // matchId -> 'envoi' | 'ok' | 'erreur'
   const enSuspens = new Set(); // matchs dont le choix n'est pas encore parti
@@ -67,6 +68,7 @@ export function ecranPronos(zone, uid, profilInitial) {
   }
 
   async function suivreBonus(d) {
+    if (d.metadata.hasPendingWrites) return; // n'affiche le bonus qu'une fois reçu par Google
     const matchId = d.data()?.matchId;
     if (!matchId) bonus = null;
     else {
@@ -102,7 +104,7 @@ export function ecranPronos(zone, uid, profilInitial) {
         chargerPronos(visibles);
       }, () => {}));
     }
-    arrets.push(onSnapshot(doc(db, 'bonuses', uid), suivreBonus, () => {}));
+    arrets.push(onSnapshot(doc(db, 'bonuses', uid), { includeMetadataChanges: true }, suivreBonus, () => {}));
   }
 
   // ---------- Écriture ----------
@@ -130,8 +132,10 @@ export function ecranPronos(zone, uid, profilInitial) {
   }
 
   async function basculerBonus(m) {
+    if (bonusEnCours) return undefined;
     const actif = bonus?.matchId === m.id;
     if (!navigator.onLine) return annoncer('Hors ligne : ton bonus ne peut pas partir.', 'ko');
+    bonusEnCours = true;
     try {
       const ref = doc(db, 'bonuses', uid);
       if (actif) await deleteDoc(ref);
@@ -139,6 +143,8 @@ export function ecranPronos(zone, uid, profilInitial) {
       annoncer(actif ? 'Bonus retiré, tu peux encore t’en servir.' : 'Bonus ×3 posé. Modifiable jusqu’au verrouillage.');
     } catch (e) {
       annoncer(refus(e), 'ko');
+    } finally {
+      bonusEnCours = false;
     }
     return undefined;
   }

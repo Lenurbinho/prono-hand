@@ -74,7 +74,7 @@ Le modèle doit rester **simple, explicable et stable** :
 ## 7. Modèle de données Firestore
 Les droits sont dans `firestore.rules`, testés par `npm run test:regles` (sur GitHub, car il faut Java).
 - `usernames/{identifiant}` : uid. L'identifiant fait 3 à 20 caractères (lettres et chiffres).
-- `resetRequests/{identifiant}` : `createdAt`, `status` (`pending` / `approved` / `ready`), `tempPassword` écrit par l'Action (lisible par l'admin seulement). **Le document est supprimé** par le joueur quand il a choisi son nouveau mot de passe : une nouvelle demande devient alors possible.
+- `resetRequests/{identifiant}` : `createdAt`, `status` (`pending` / `approved` / `ready` / `error`), `tempPassword` écrit par l'Action (lisible par l'admin seulement). **Le document est supprimé** par le joueur quand il a choisi son nouveau mot de passe : une nouvelle demande devient alors possible.
 - `users/{uid}` : identifiant, pseudo, `mustChangePassword` (bool), `status` (`pending` / `approved` / `refused`), `totalPoints`, `createdAt`.
 - `admins/{uid}` : existence = droits admin.
 - `teams/{teamId}` : nom, nom court, note de force, forme, `isMyTeam` (Émeraude 2).
@@ -93,10 +93,10 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 ## 8. Feuille de route
 1. ✅ **Données FFHB** *(fait, voir CLAUDE.md, section Championnat)* : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
 2. ✅ **Mise en place de Firebase** *(faite, voir `docs/guide-firebase.md`)* : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
-3. ✅ **GitHub Action** de synchro + calcul des cotes + attribution des points *(faite ; `.github/workflows/synchro.yml`)*. L'Action des mots de passe oubliés et du bouton « relancer le calcul » (toutes les 10 min) est faite à l'étape 6, avec l'écran admin.
+3. ✅ **GitHub Action** de synchro + calcul des cotes + attribution des points *(faite ; `.github/workflows/synchro.yml`)*. L'Action des mots de passe oubliés et du bouton « relancer le calcul » (toutes les 10 min) est `.github/workflows/admin.yml`.
 4. ✅ **Appli** : connexion/inscription, journée en cours et pronos, bonus *(faite : https://lenurbinho.github.io/prono-hand/ ; parcours testés par `npm run test:appli` sur GitHub)*.
 5. ✅ **Écrans** classement joueurs (général, par journée, fiche de chaque joueur), championnat (classement, résultats), historique (onglet Profil) et pronos des autres après verrouillage *(faits)*.
-6. **Admin** : validation des inscrits, correction manuelle.
+6. ✅ **Admin** : onglet Profil > Espace admin *(fait : inscrits, mots de passe oubliés, correction des matchs, état de la mise à jour ; `.github/workflows/admin.yml`)*.
 7. **PWA** : manifeste, icônes, installation sur l'écran d'accueil (iPhone et Android), mode hors ligne léger.
 8. **Finitions design** et page « Comment ça marche ». La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).
 9. *(Optionnel)* notifications de rappel.

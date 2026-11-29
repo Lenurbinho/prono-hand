@@ -6,7 +6,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { synchroniser } from '../../scripts/jeu/synchro.mjs';
-import { ouvrirNavigateur } from './outils.mjs';
+import { ouvrirNavigateur, vider } from './outils.mjs';
 
 const app = initializeApp({ projectId: 'demo-prono-hand' });
 const db = getFirestore(app);
@@ -41,6 +41,7 @@ function donnees(resultat = {}) {
 }
 
 before(async () => {
+  await vider(db);
   await synchroniser(db, donnees());
   // Un second joueur, déjà validé, qui se trompe sur m1.
   await db.doc('users/bruno').set({ identifiant: 'bruno', pseudo: 'Bruno', status: 'approved', mustChangePassword: false, totalPoints: 0 });

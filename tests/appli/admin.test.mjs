@@ -6,7 +6,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { calculDemande, traiterDemandes } from '../../scripts/jeu/motsdepasse.mjs';
 import { synchroniser } from '../../scripts/jeu/synchro.mjs';
-import { ouvrirNavigateur } from './outils.mjs';
+import { ouvrirNavigateur, vider } from './outils.mjs';
 
 const app = initializeApp({ projectId: 'demo-prono-hand' });
 const db = getFirestore(app);
@@ -14,7 +14,8 @@ const auth = getAuth(app);
 let outils;
 let page;
 
-const dans = (h) => new Date(Date.now() + h * 3_600_000).toISOString();
+const DEPART = Date.now(); // dates identiques d'un appel à l'autre, comme sur le vrai site
+const dans = (h) => new Date(DEPART + h * 3_600_000).toISOString();
 const match = (id, home, away, kickoff) => ({
   id, journee: 9, kickoff, homeId: home, awayId: away, home, away, status: 'scheduled', homeScore: null, awayScore: null,
   homeHalfTime: null, awayHalfTime: null, outcome: null, resultType: null, excluded: false, rescheduled: false, source: 'ffhb',
@@ -43,9 +44,7 @@ const attendre = async (condition) => {
 };
 
 before(async () => {
-  for (const c of ['matches', 'users', 'usernames', 'admins', 'teams', 'journees', 'standings', 'history', 'bonuses', 'resetRequests', 'commands', 'meta']) {
-    await db.recursiveDelete(db.collection(c));
-  }
+  await vider(db);
   await synchroniser(db, donnees());
   await compte('chef');
   await compte('nouveau', { status: 'pending', pseudo: 'Le Nouveau' });
@@ -123,8 +122,8 @@ test('corriger un score : les points suivent', async () => {
   await carte('m1').getByLabel('État du match').selectOption('finished');
   await carte('m1').getByRole('button', { name: 'Enregistrer la correction' }).click();
   await texte('Indique les deux scores').waitFor();
-  await carte('m1').getByLabel('Plœuc').fill('20');
-  await carte('m1').getByLabel('Cancale').fill('25');
+  await carte('m1').locator('[name=homeScore]').fill('20');
+  await carte('m1').locator('[name=awayScore]').fill('25');
   await outils.photo('13-admin-correction');
   await carte('m1').getByRole('button', { name: 'Enregistrer la correction' }).click();
   await texte('corrigé par toi').waitFor();

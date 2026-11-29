@@ -8,6 +8,10 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('À lancer sur l’ém
 const RACINE = new URL('../../', import.meta.url).pathname;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
+export async function vider(db) {
+  for (const c of await db.listCollections()) await db.recursiveDelete(c);
+}
+
 export async function ouvrirNavigateur(port) {
   await mkdir('captures', { recursive: true });
   const serveur = createServer(async (req, res) => {

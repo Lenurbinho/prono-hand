@@ -35,6 +35,7 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. **Lis-le av
   5. attribue les points des matchs terminés et met à jour le classement.
 
   Une seconde Action, plus fréquente (environ toutes les 10 min) et lançable à la main, traite les **réinitialisations de mot de passe** validées par l'admin.
+- **Retards GitHub** : sur ce compte, les tâches planifiées partent avec 4 à 10 h de retard (constaté en novembre 2026). Le vrai déclencheur est un script Google Apps Script (`google/declencheur.gs`, guide `docs/guide-declencheur.md`) qui lance `synchro.yml` et `admin.yml`. Le jeton GitHub est dans les propriétés du script Google, jamais dans le dépôt.
 - **Plan B obligatoire** : un écran admin permet de saisir ou corriger à la main un résultat, une date ou un report, si la récupération casse.
 - Tout doit rester **100 % gratuit** et sans carte bancaire.
 

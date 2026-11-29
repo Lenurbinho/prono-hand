@@ -1,4 +1,6 @@
 # Met à jour les matchs, les cotes et les points dans Firebase.
+# Lancé par le déclencheur Google (google/declencheur.gs) ; la planification GitHub
+# n'est qu'un secours, car elle a des heures de retard.
 # Heures en UTC (Paris = +1 h l'hiver, +2 h l'été). GitHub peut avoir du retard.
 # Lancement à la main : onglet Actions > Synchro > Run workflow.
 name: Synchro

@@ -1,10 +1,12 @@
 # Mots de passe oubliés et « relancer le calcul », demandés par l'admin dans l'appli.
+# Lancé par le déclencheur Google (google/declencheur.gs) ; la planification GitHub
+# n'est qu'un secours, car elle a des heures de retard.
 # Lancement à la main : onglet Actions > Admin > Run workflow.
 name: Admin
 on:
   workflow_dispatch:
   schedule:
-    - cron: '4-59/10 * * * *'
+    - cron: '34 6-21 * * *'
 permissions:
   contents: read
 concurrency: synchro

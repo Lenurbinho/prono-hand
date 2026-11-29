@@ -1,0 +1,7 @@
+node_modules/
+# Clés secrètes : ne jamais les envoyer sur GitHub
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+.env
+.env.*

@@ -1,4 +1,4 @@
-# Prono Hand — contexte projet pour Claude Code
+# MPP Émeraude (dépôt `prono-hand`) — contexte projet pour Claude Code
 
 ## Qui est l'utilisateur
 - Alexandre Brunel. Il joue à **Émeraude 2** (HBC Dol de Bretagne, couleurs **vert émeraude et noir**).
@@ -15,22 +15,23 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. **Lis-le av
 ## Championnat
 - FFHB, saison 2026-2027, **+16 ans masculins, 1re division territoriale**, poule 190425.
 - URL : https://www.ffhandball.fr/competitions/saison-2026-2027-22/regional/16-ans-1ere-division-territoriale-masculine-30529/poule-190425/
-- La page charge le calendrier et les résultats **par script** : ils ne sont pas dans le HTML de départ. Pas d'API officielle connue. **Première tâche technique** : trouver d'où viennent les données (onglet Réseau du navigateur, attributs de composants intégrés dans la page, points d'accès `wp-json`…) et écrire un script de récupération fiable.
+- **Source des données (étape 1, faite)** : tout est dans le HTML, en JSON, dans les attributs des balises `<smartfire-component name='…' attributes="…">`. Pas d'API ni de navigateur nécessaires. Pages lues : la poule, `journee-1/` à `journee-22/`, `classements/`. Script : `npm run ffhb` (code dans `scripts/ffhb/`, export dans `data/championnat.json` et `data/resume.md`), tests : `npm test`.
+- **Pièges connus** : utiliser `ext_rencontreId` et `ext_equipeId` comme identifiants (le champ `id` semble changer quand un match est modifié) ; codes `FO` (forfait) et `PE` (pénalité) à la place d'un score ; dates vides pour beaucoup de matchs futurs ; matchs déplacés de plusieurs semaines (J2 jouée fin octobre) ; match retour inversé après un forfait ; cache d'environ 1 h côté FFHB.
 - La saison a déjà commencé : il faut récupérer **tout l'historique** déjà joué.
-- Il faut repérer le nom exact d'Émeraude 2 sur le site FFHB pour l'exclure des pronos (mais garder ses matchs dans le classement et le calcul des cotes).
+- Émeraude 2 s'appelle **« +16M TER EMERAUDE 2 DOL »** sur le site FFHB (équipe 2119096). Ses matchs sont exclus des pronos, mais gardés dans le classement et le calcul des cotes.
 
 ## Choix techniques (validés)
 - **Front** : appli web installable (**PWA**) hébergée sur **GitHub Pages**. HTML/CSS/JS sans étape de compilation : modules JS natifs, et SDK Firebase chargé depuis le CDN officiel. Alexandre doit pouvoir déployer en poussant simplement sur `main`.
 - **Back** : **Firebase**, offre gratuite Spark (Google).
   - Firebase Authentication. Les joueurs se connectent avec **identifiant + mot de passe, sans email** : un email factice est fabriqué en interne et n'est jamais montré. Le mot de passe oublié est géré par l'admin, sans envoi d'email : voir le cahier des charges, section 2.
   - Cloud Firestore pour les données.
-  - **Règles de sécurité Firestore** pour tout ce qui doit être infalsifiable : verrouillage des pronos au coup d'envoi, joueur validé obligatoire, bonus unique, écrans réservés à l'admin.
+  - **Règles de sécurité Firestore** pour tout ce qui doit être infalsifiable : verrouillage des pronos au premier match de la journée, joueur validé obligatoire, bonus unique, écrans réservés à l'admin.
   - **Pas de Cloud Functions** : elles exigent l'offre payante Blaze.
 - **Automatisation** : **GitHub Actions** planifiées (cron, plusieurs fois par jour le week-end). Un script Node utilise `firebase-admin` avec une clé de compte de service, stockée dans les *Secrets* du dépôt. Ce script :
   1. récupère calendrier et résultats sur le site FFHB ;
   2. met à jour les matchs dans Firestore ;
   3. recalcule les notes des équipes et les cotes des matchs à venir ;
-  4. **fige la cote** de chaque match au coup d'envoi ;
+  4. **fige les cotes** de la journée à son verrouillage (coup d'envoi de son premier match) ;
   5. attribue les points des matchs terminés et met à jour le classement.
 
   Une seconde Action, plus fréquente (environ toutes les 10 min) et lançable à la main, traite les **réinitialisations de mot de passe** validées par l'admin.
@@ -48,5 +49,5 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. **Lis-le av
 
 ## Façon de travailler
 - Avancer par étapes, dans l'ordre du cahier des charges (section « Feuille de route »). À la fin de chaque étape : **commit** + explication simple de ce qui a changé + comment tester sur téléphone.
-- Les décisions encore ouvertes sont listées dans le cahier des charges, avec une valeur par défaut. Les **poser à Alexandre au début de la première session**, puis mettre à jour le cahier des charges avec ses réponses.
+- Les décisions prises sont dans le cahier des charges, section 6.
 - Ne jamais committer de clé secrète. La configuration web Firebase (`apiKey`, etc.) est publique par nature : c'est normal qu'elle soit dans le code, la sécurité vient des règles Firestore. La clé du **compte de service** reste dans les Secrets GitHub.

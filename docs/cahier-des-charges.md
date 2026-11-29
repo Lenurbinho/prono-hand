@@ -1,4 +1,4 @@
-# Cahier des charges — Prono Hand
+# Cahier des charges — MPP Émeraude
 
 ## 1. Principe du jeu
 - À chaque **journée** du championnat, chaque joueur pronostique **1** (victoire à domicile), **N** (nul) ou **2** (victoire à l'extérieur) sur chaque match.
@@ -43,26 +43,29 @@ Le modèle doit rester **simple, explicable et stable** :
 - La différence de notes donne les probabilités de victoire domicile, de nul et de victoire extérieur. **Le nul est rare au hand** : sa probabilité de base est faible, de l'ordre de 5 à 10 %, et pourra être ajustée selon le taux de nuls réellement observé dans la poule.
 - **Cote = 1 / probabilité**, bornée entre **1,10 et 6,00**, puis arrondie à 0,05.
 - **Points d'un bon prono = arrondi(10 × cote)**, × 3 si bonus. Prono faux ou absent = 0.
-- La cote affichée au joueur est celle qui compte : elle est **figée au coup d'envoi** et stockée sur le match.
+- La cote affichée au joueur est celle qui compte : elle est **figée au verrouillage de la journée** et stockée sur le match (avant : au coup d'envoi de chaque match ; modifié pour suivre la décision sur le délai de prono).
 - Prévoir une petite page « Comment sont calculées les cotes ? » en langage simple.
 
 ## 5. Règles particulières
-- **Verrouillage** : par défaut, un match se verrouille à **son coup d'envoi**. Le contrôle est fait par les règles Firestore (`request.time < match.kickoff`).
-- **Match reporté** : par défaut, les pronos sont conservés et le match reste ouvert jusqu'à sa nouvelle date. S'il est annulé, il ne rapporte de points à personne et le bonus éventuellement placé dessus est rendu.
-- **Forfait** : par défaut, il compte comme une victoire normale de l'équipe déclarée gagnante.
+- **Verrouillage** (décision d'Alexandre) : toute la journée se verrouille **au coup d'envoi de son premier match**. Le contrôle est fait par les règles Firestore (`request.time < match.lockAt`). Valeurs par défaut, à confirmer à l'étape 2 :
+  - le « premier match » est le premier match **à pronostiquer** : ceux d'Émeraude 2 ne comptent pas ;
+  - un match déplacé hors du week-end de sa journée (`rescheduled`) se verrouille à son propre coup d'envoi, sans bloquer les autres ;
+  - un match sans heure connue se verrouille avec le reste de sa journée, ou à défaut au premier jour de la journée à 0 h.
+- **Match reporté** : par défaut, les pronos sont conservés et le match reste ouvert jusqu'à son nouveau coup d'envoi. S'il est annulé, il ne rapporte de points à personne et le bonus éventuellement placé dessus est rendu.
+- **Forfait ou match perdu par pénalité** (codes FFHB « FO » et « PE ») : par défaut, il compte comme une victoire normale de l'équipe déclarée gagnante.
 - **Pronos des autres** : par défaut, ils deviennent visibles une fois le match verrouillé.
 
-## 6. Décisions encore ouvertes (à poser à Alexandre en début de première session)
-| Question | Valeur par défaut |
+## 6. Décisions prises (29 novembre 2026)
+| Question | Décision d'Alexandre |
 |---|---|
-| Délai de prono : au coup d'envoi de chaque match, ou au premier match de la journée ? | Chaque match |
-| Bonus : sur un seul match ou sur toute une journée ? | Un seul match |
-| Pronos des autres visibles avant ou après verrouillage ? | Après |
-| Nom de l'appli | « Prono Hand » (provisoire) |
-| ~~Nombre de joueurs attendus~~ | **Tranché : une vingtaine (15 à 25)** |
-| Classements en plus du général (journée, mois) ? | Général + journée |
-| Notifications de rappel ? | Plus tard (optionnel) |
-| Barème : 10 × cote, ça convient ? | Oui |
+| Délai de prono | **Au premier match de la journée** (toute la journée se verrouille d'un coup) |
+| Bonus ×3 | Un seul match |
+| Pronos des autres | Visibles après verrouillage |
+| Nom de l'appli | **MPP Émeraude** (point de vigilance : « MPP » reprend le nom de Mon Petit Prono, voir CLAUDE.md, section Design) |
+| Nombre de joueurs | Une vingtaine (15 à 25) |
+| Classements | Général + journée |
+| Notifications de rappel | Plus tard (optionnel) |
+| Barème | 10 × cote |
 
 ## 7. Modèle de données Firestore (proposition)
 - `usernames/{identifiant}` : uid (garantit l'unicité des identifiants).
@@ -70,13 +73,13 @@ Le modèle doit rester **simple, explicable et stable** :
 - `users/{uid}` : identifiant, pseudo, `mustChangePassword` (bool), `status` (`pending` / `approved` / `refused`), `bonusMatchId` (null tant que pas utilisé), `totalPoints`.
 - `admins/{uid}` : existence = droits admin.
 - `teams/{teamId}` : nom, nom court, note de force, forme, `isMyTeam` (Émeraude 2).
-- `matches/{matchId}` : journée, date et heure (`kickoff`), domicile, extérieur, `status` (`scheduled` / `live` / `finished` / `postponed` / `cancelled`), score, cotes courantes, cotes figées, `excluded` (true si Émeraude 2), source (`ffhb` / `manual`).
+- `matches/{matchId}` : journée, date et heure (`kickoff`), domicile, extérieur, `status` (`scheduled` / `live` / `finished` / `postponed` / `cancelled`, et `awaiting` : joué, résultat pas encore publié), `lockAt` (heure de verrouillage), `rescheduled` (déplacé hors de son week-end), score, type de résultat (normal / forfait / pénalité), cotes courantes, cotes figées, `excluded` (true si Émeraude 2), source (`ffhb` / `manual`).
 - `predictions/{matchId}_{uid}` : uid, matchId, choix (`1` / `N` / `2`), `bonus` (bool), points obtenus.
 - `standings/current` : classement FFHB de la poule, recopié par le script.
 - `meta/sync` : date de la dernière synchro réussie et éventuelle erreur. À afficher en discret dans l'admin.
 
 ## 8. Feuille de route
-1. **Données FFHB** : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
+1. ✅ **Données FFHB** *(fait, voir CLAUDE.md, section Championnat)* : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
 2. **Mise en place de Firebase** : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
 3. **GitHub Action** de synchro + calcul des cotes + attribution des points.
 4. **Appli** : connexion/inscription, journée en cours et pronos, bonus.

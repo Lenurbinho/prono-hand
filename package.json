@@ -1,0 +1,10 @@
+{
+  "name": "prono-hand",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "ffhb": "node scripts/recuperer-ffhb.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

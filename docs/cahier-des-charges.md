@@ -87,7 +87,7 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 
 ## 8. Feuille de route
 1. ✅ **Données FFHB** *(fait, voir CLAUDE.md, section Championnat)* : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
-2. **Mise en place de Firebase** *(règles écrites et testées ; installation par Alexandre : `docs/guide-firebase.md`)* : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
+2. ✅ **Mise en place de Firebase** *(faite, voir `docs/guide-firebase.md`)* : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
 3. **GitHub Action** de synchro + calcul des cotes + attribution des points.
 4. **Appli** : connexion/inscription, journée en cours et pronos, bonus.
 5. **Écrans** classement joueurs, championnat et historique.

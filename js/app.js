@@ -81,8 +81,9 @@ onAuthStateChanged(auth, (u) => {
   profilLu = false;
   actualiser();
   if (!u) return;
-  stopProfil = onSnapshot(doc(db, 'users', u.uid), (d) => {
-    if (d.metadata.hasPendingWrites && !d.exists()) return;
+  stopProfil = onSnapshot(doc(db, 'users', u.uid), { includeMetadataChanges: true }, (d) => {
+    // Attend que Google ait bien reçu la fiche : avant, toute lecture serait refusée.
+    if (d.metadata.hasPendingWrites) return;
     profil = d.data() ?? null;
     profilLu = true;
     actualiser();

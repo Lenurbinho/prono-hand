@@ -151,6 +151,9 @@ test('match verrouillé puis terminé : points affichés', async () => {
   assert.equal(await page.locator('[data-id="m1"] .etat').textContent(), `+${points} pts`);
   assert.equal((await db.doc(`users/${uid}`).get()).data().totalPoints, points);
   assert.equal(await page.locator('.rappel-bonus').count(), 0);
+  assert.equal(await page.locator('.bilan b').textContent(), `+${points}`);
+  await texte('1 bon sur 1').waitFor();
+  await page.waitForTimeout(500);
   await photo('5-resultat');
 });
 
@@ -159,6 +162,17 @@ test('pronos des autres, visibles après verrouillage', async () => {
   await page.locator('.devoiles').getByText('Bruno').waitFor();
   await page.locator('.devoiles .gagnant').getByText('Élo').waitFor();
   await photo('5b-pronos-des-autres');
+});
+
+test('page des règles, et retour', async () => {
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  await texte('Comment sont calculées les cotes').waitFor();
+  await photo('16-regles');
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await choix('m1', '1').waitFor();
 });
 
 test('classement des joueurs, journée et fiche', async () => {
@@ -204,6 +218,10 @@ test('journée précédente, profil et déconnexion', async () => {
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByRole('heading', { name: 'Connexion' }).waitFor();
   await photo('7-connexion');
+  await page.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  await texte('Le bonus ×3').waitFor();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('heading', { name: 'Connexion' }).waitFor();
 });
 
 test('identifiant déjà pris et mauvais mot de passe', async () => {

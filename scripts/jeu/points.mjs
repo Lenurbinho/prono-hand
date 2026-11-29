@@ -59,3 +59,21 @@ export function classements(joueurs, historique, numeros) {
   );
   return { general, parJournee };
 }
+
+/**
+ * Places gagnées ou perdues à la dernière journée comptée (uid -> +2, 0, -1).
+ * Vide tant qu'une seule journée a été comptée : il n'y a rien à comparer.
+ */
+export function mouvements(general, journees) {
+  const comptees = journees.filter((j) => j.ranking?.length);
+  if (comptees.length < 2) return new Map();
+  const derniere = new Map(comptees.at(-1).ranking.map((l) => [l.uid, l]));
+  const avant = classer(general.map((l) => ({
+    uid: l.uid,
+    pseudo: l.pseudo,
+    points: l.points - (derniere.get(l.uid)?.points ?? 0),
+    correct: l.correct - (derniere.get(l.uid)?.correct ?? 0),
+  })));
+  const rangAvant = new Map(avant.map((l) => [l.uid, l.rank]));
+  return new Map(general.map((l) => [l.uid, rangAvant.get(l.uid) - l.rank]));
+}

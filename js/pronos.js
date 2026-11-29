@@ -10,7 +10,8 @@ const ouvert = (m) =>
   !m.excluded && ['scheduled', 'postponed'].includes(m.status) && m.lockAt && m.lockAt > new Date();
 
 /** Monte l'écran dans `zone`. Renvoie { arreter, majProfil }. */
-export function ecranPronos(zone, uid, profilInitial) {
+export function ecranPronos(zone, uid, profilInitial, ouvrirRegles) {
+  const bilansVus = new Set(); // l'animation du bilan ne joue qu'une fois par journée
   let profil = profilInitial;
   let journees = [];
   let index = -1;
@@ -226,10 +227,9 @@ export function ecranPronos(zone, uid, profilInitial) {
     const envoi = envois.get(m.id);
     if (m.outcome) {
       const choix = pronos.get(m.id);
-      const c = m.frozenOdds?.[choix];
       if (!choix) return el('span.etat', {}, 'Pas de prono');
       if (choix !== m.outcome) return el('span.etat.rate', {}, 'Raté');
-      return el('span.etat.gagne', {}, `+${pointsDeLaCote(c ?? 0) * (bonus?.matchId === m.id ? 3 : 1)} pts`);
+      return el('span.etat.gagne', {}, `+${pointsGagnes(m)} pts`);
     }
     if (m.status === 'cancelled') return el('span.etat', {}, 'Annulé');
     if (!ouvert(m)) return el('span.etat', {}, { live: 'En cours', awaiting: 'Résultat attendu' }[m.status] ?? 'Verrouillé');
@@ -272,14 +272,43 @@ export function ecranPronos(zone, uid, profilInitial) {
       el('span.note', {}, 'Pas de prono : celui-là se joue sur le terrain.'));
   }
 
+  const pointsGagnes = (m) =>
+    (pronos.get(m.id) === m.outcome ? pointsDeLaCote(m.frozenOdds?.[m.outcome] ?? 0) * (bonus?.matchId === m.id ? 3 : 1) : 0);
+
+  /** « +126 pts, 3 bons sur 5 » dès qu'un match pronostiqué est terminé. */
+  function bilan(aFaire) {
+    const comptes = aFaire.filter((m) => m.outcome && pronos.get(m.id));
+    if (!comptes.length) return null;
+    const total = comptes.reduce((s, m) => s + pointsGagnes(m), 0);
+    const bons = comptes.filter((m) => pronos.get(m.id) === m.outcome).length;
+    const fini = aFaire.every((m) => m.outcome || m.status === 'cancelled');
+    const cle = `${journees[index].number}-${total}`;
+    const neuf = !bilansVus.has(cle);
+    bilansVus.add(cle);
+    return el('p', { class: neuf ? 'bilan neuf' : 'bilan' },
+      el('b', {}, `+${total}`),
+      el('span', {}, `${bons} ${bons > 1 ? 'bons' : 'bon'} sur ${comptes.length}${fini ? '' : ', en attendant la suite'}`));
+  }
+
+  /** Rappel quand la journée ferme bientôt et qu'il manque des pronos. */
+  function rappel(aFaire) {
+    const j = journees[index];
+    const manque = aFaire.filter((m) => ouvert(m) && pronos.has(m.id) && !pronos.get(m.id)).length;
+    const reste = j.lockAt ? j.lockAt - new Date() : 0;
+    if (!peutJouer() || !manque || reste <= 0 || reste > 48 * 3_600_000) return null;
+    return el('p.manque', {}, manque > 1 ? `Il te manque ${manque} pronos` : 'Il te manque 1 prono');
+  }
+
   function entete() {
     const aFaire = matchs.filter((m) => !m.excluded);
     const faits = aFaire.filter((m) => pronos.get(m.id)).length;
     return enteteTerrain(
       navette(journees, index, ouvrirJournee),
+      bilan(aFaire),
       el('p.decompte', { id: 'decompte' }),
       aFaire.length ? el('p.jauge', { 'aria-label': `${faits} pronos sur ${aFaire.length}` },
-        aFaire.map((m) => el('i', { class: pronos.get(m.id) ? 'plein' : '' })), el('span', {}, `${faits}/${aFaire.length}`)) : null);
+        aFaire.map((m) => el('i', { class: pronos.get(m.id) ? 'plein' : '' })), el('span', {}, `${faits}/${aFaire.length}`)) : null,
+      rappel(aFaire));
   }
 
   function majDecompte() {
@@ -323,6 +352,7 @@ export function ecranPronos(zone, uid, profilInitial) {
     if (ailleurs.length) {
       contenu.push(el('h2.jour', {}, 'Matchs déplacés à pronostiquer'), ...ailleurs.map((m) => carte(m, true)));
     }
+    contenu.push(el('p.vers-regles', {}, el('button.lien', { type: 'button', onclick: ouvrirRegles }, 'Comment ça marche ?')));
     zone.replaceChildren(...contenu);
     // Garde la position du clavier après un nouveau dessin.
     if (focus.match) zone.querySelector(`[data-match="${focus.match}"][data-choix="${focus.choix}"]`)?.focus({ preventScroll: true });

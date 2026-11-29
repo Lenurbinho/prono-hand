@@ -2,6 +2,7 @@
 import { collection, db, doc, onSnapshot } from './firebase.js';
 import { ecranHistorique } from './historique.js';
 import { el } from './outils.js';
+import { mouvements } from '../scripts/jeu/points.mjs';
 import { bascule, enteteTerrain, enteteTitre, lireJournees, navette } from './navigation.js';
 
 export function ecranClassement(zone, uid) {
@@ -22,7 +23,14 @@ export function ecranClassement(zone, uid) {
     scrollTo(0, 0);
   }
 
-  function liste(lignes, vide) {
+  function fleche(n) {
+    if (!n) return null;
+    const places = `${Math.abs(n)} place${Math.abs(n) > 1 ? 's' : ''}`;
+    return el('i', { class: n > 0 ? 'monte' : 'descend', title: `${places} ${n > 0 ? 'gagnée' : 'perdue'}${Math.abs(n) > 1 ? 's' : ''}` },
+      `${n > 0 ? '▲' : '▼'}${Math.abs(n)}`);
+  }
+
+  function liste(lignes, vide, deltas = new Map()) {
     if (!lignes.length) return el('p.vide', {}, vide);
     const max = Math.max(1, ...lignes.map((l) => l.points));
     return el('ol.classement', {}, lignes.map((l) => {
@@ -33,7 +41,7 @@ export function ecranClassement(zone, uid) {
           type: 'button', 'data-joueur': l.uid, onclick: () => ouvrirJoueur(l),
           'aria-label': `${l.rank}e, ${l.pseudo}, ${l.points} points, ${l.correct} bons pronos sur ${l.played}. Voir ses pronos.`,
         }, barre, el('span.rang', {}, String(l.rank)),
-        el('span.joueur', {}, el('b', {}, l.pseudo), el('small', {}, l.played ? `${l.correct} ${l.correct > 1 ? 'bons' : 'bon'} sur ${l.played}` : 'Pas encore de prono compté')),
+        el('span.joueur', {}, el('b', {}, l.pseudo, fleche(deltas.get(l.uid))), el('small', {}, l.played ? `${l.correct} ${l.correct > 1 ? 'bons' : 'bon'} sur ${l.played}` : 'Pas encore de prono compté')),
         el('span.total', {}, String(l.points))));
     }));
   }
@@ -50,7 +58,7 @@ export function ecranClassement(zone, uid) {
         if (general.length && !general.some((l) => l.uid === uid)) {
           contenu.push(el('p.vide', {}, 'Tu apparaîtras ici à la prochaine mise à jour, une fois ton compte validé.'));
         }
-        contenu.push(liste(general, 'Le classement apparaîtra après la première mise à jour.'));
+        contenu.push(liste(general, 'Le classement apparaîtra après la première mise à jour.', mouvements(general, journees)));
       }
     } else if (index < 0) {
       contenu.push(enteteTitre('Classement'), choix, el('p.chargement', {}, 'Chargement…'));

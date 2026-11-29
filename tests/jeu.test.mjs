@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculerCotes, calculerNotes, enCote, probabilites } from '../scripts/jeu/cotes.mjs';
 import { cleDePoints, fusionner, minuitParis, preparer, verrouFinal, verrousTheoriques } from '../scripts/jeu/matchs.mjs';
-import { classements, evaluer, pointsDeLaCote } from '../scripts/jeu/points.mjs';
+import { classements, evaluer, mouvements, pointsDeLaCote } from '../scripts/jeu/points.mjs';
 
 const joue = (id, homeId, awayId, outcome, homeScore, awayScore, kickoff) =>
   ({ id, homeId, awayId, outcome, homeScore, awayScore, kickoff, resultType: 'normal' });
@@ -58,6 +58,14 @@ test('classement : ex æquo, joueurs validés seulement', () => {
   assert.deepEqual(general.map((l) => [l.uid, l.rank]), [['b', 1], ['c', 1], ['a', 3], ['d', 4]]);
   assert.equal(parJournee.get(9).length, 3);
   assert.equal(parJournee.get(10).length, 0);
+});
+
+test('mouvements au classement après la dernière journée', () => {
+  const l = (uid, points, rank) => ({ uid, pseudo: uid, points, correct: 0, rank });
+  const general = [l('a', 50, 1), l('b', 40, 2), l('c', 30, 3)];
+  assert.equal(mouvements(general, [{ ranking: [l('a', 50, 1)] }]).size, 0);
+  const m = mouvements(general, [{ ranking: [l('b', 40, 1)] }, { ranking: [l('a', 50, 1)] }, { ranking: [] }]);
+  assert.deepEqual([...m], [['a', 2], ['b', -1], ['c', -1]]);
 });
 
 test('minuit à Paris, hiver et été', () => {

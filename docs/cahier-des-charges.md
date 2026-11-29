@@ -98,7 +98,7 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 5. ✅ **Écrans** classement joueurs (général, par journée, fiche de chaque joueur), championnat (classement, résultats), historique (onglet Profil) et pronos des autres après verrouillage *(faits)*.
 6. ✅ **Admin** : onglet Profil > Espace admin *(fait : inscrits, mots de passe oubliés, correction des matchs, état de la mise à jour ; `.github/workflows/admin.yml`)*.
 7. ✅ **PWA** *(faite)* : manifeste, icônes, installation sur l'écran d'accueil (iPhone et Android), mode hors ligne léger.
-8. **Finitions design** et page « Comment ça marche ». La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).
+8. ✅ **Finitions design** et page « Comment ça marche » *(faites, à ajuster selon les retours)*. La direction artistique s'inspire de l'ergonomie de Mon Petit Prono, aux couleurs d'Émeraude Handball, sans reprendre son nom, son logo ni ses visuels (voir CLAUDE.md, section Design).
 9. *(Optionnel)* notifications de rappel.
 
 ## 9. Contraintes

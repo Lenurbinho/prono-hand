@@ -1,11 +1,11 @@
 // Permet d'ouvrir l'appli sans réseau. Avec du réseau, on prend toujours la dernière version.
-const CACHE = 'prono-1';
+const CACHE = 'prono-2';
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 const FICHIERS = [
   './', 'css/style.css', 'manifest.webmanifest', 'icones/logo.svg', 'icones/icone-192.png',
   'js/admin.js', 'js/app.js', 'js/championnat.js', 'js/classement.js', 'js/comptes.js', 'js/firebase-config.js',
-  'js/firebase.js', 'js/historique.js', 'js/installation.js', 'js/navigation.js', 'js/outils.js', 'js/pronos.js',
-  'scripts/jeu/points.mjs',
+  'js/firebase.js', 'js/historique.js', 'js/installation.js', 'js/navigation.js', 'js/outils.js', 'js/pronos.js', 'js/regles.js',
+  'scripts/jeu/cotes.mjs', 'scripts/jeu/points.mjs',
   `${SDK}firebase-app.js`, `${SDK}firebase-auth.js`, `${SDK}firebase-firestore.js`,
 ];
 const FIGES = ['https://www.gstatic.com/firebasejs/', 'https://fonts.gstatic.com/', 'https://fonts.googleapis.com/'];

@@ -9,6 +9,7 @@ import { ecranClassement } from './classement.js';
 import { preparerAppli } from './installation.js';
 import { ecranPronos } from './pronos.js';
 import { dessin, el } from './outils.js';
+import { ecranRegles } from './regles.js';
 
 preparerAppli();
 const racine = document.getElementById('appli');
@@ -48,7 +49,13 @@ function montrerOnglet(nom) {
   afficher(zone, nav);
   scrollTo(0, 0);
   const uid = utilisateur.uid;
-  if (nom === 'pronos') vue = ecranPronos(zone, uid, profil);
+  const ouvrirRegles = () => {
+    quitter();
+    zone.replaceChildren(ecranRegles(() => montrerOnglet(nom)));
+    vue = { majProfil() {}, arreter() {} };
+    scrollTo(0, 0);
+  };
+  if (nom === 'pronos') vue = ecranPronos(zone, uid, profil, ouvrirRegles);
   else if (nom === 'classement') vue = ecranClassement(zone, uid);
   else if (nom === 'championnat') vue = ecranChampionnat(zone);
   else {
@@ -56,7 +63,7 @@ function montrerOnglet(nom) {
       quitter();
       vue = ecranAdmin(zone, () => montrerOnglet('profil'));
       scrollTo(0, 0);
-    });
+    }, ouvrirRegles);
     vue.majAdmin(aFaire);
   }
 }

@@ -266,3 +266,30 @@ a.lien { display: inline-flex; align-items: center; }
 .installer h2 { font: 800 24px/1.05 var(--titre); margin-bottom: 12px; }
 .installer ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 .installer .principal { width: 100%; }
+
+/* ---------- Finitions ---------- */
+.terrain .decompte { display: inline-block; padding: 0 10px; background: var(--sol); }
+.bilan { display: grid; justify-items: center; margin-top: 10px; }
+.bilan b { font: 900 60px/1 var(--titre); color: var(--nuit); background: var(--emeraude-vif); padding: 2px 18px 6px; border-radius: 3px; }
+.bilan span { margin-top: 6px; padding: 0 10px; background: var(--sol); font-weight: 600; }
+.bilan.neuf b { animation: but .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes but { from { transform: scale(.4); } }
+.manque { display: table; margin: 12px auto 0; padding: 6px 14px; background: var(--craie); color: var(--nuit); font-weight: 700; border-radius: 3px; }
+.tuile { transition: background-color .12s, border-color .12s; }
+.tuile:not(:disabled):hover { border-color: var(--emeraude); }
+.joueur i { margin-left: 8px; font: 700 14px/1 var(--texte); }
+.joueur .monte { color: var(--emeraude-vif); }
+.joueur .descend { color: var(--alerte); }
+.classement .moi .descend { color: var(--craie); }
+.vers-regles { text-align: center; padding-top: 18px; }
+.sortie { display: grid; gap: 12px; }
+.regles { padding-bottom: 32px; }
+.regle { display: grid; gap: 10px; padding: 26px 20px 0; }
+.regle h2 { font: 800 30px/1 var(--titre); color: var(--emeraude-vif); }
+.regle ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.exemples { width: 100%; border-collapse: collapse; }
+.exemples :is(th, td) { padding: 10px 6px; text-align: right; border-bottom: 1px solid var(--ligne); }
+.exemples :is(th:first-child) { text-align: left; padding-left: 0; font-weight: 600; }
+.exemples thead th { font-size: 13px; color: var(--brume); font-weight: 600; }
+.exemples .pts { color: var(--emeraude-vif); }
+@media (prefers-reduced-motion: reduce) { .bilan.neuf b { animation: none; } }

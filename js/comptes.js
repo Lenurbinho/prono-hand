@@ -6,6 +6,7 @@ import {
 import { suivreHistorique } from './historique.js';
 import { blocInstallation } from './installation.js';
 import { annoncer, el, normaliser } from './outils.js';
+import { ecranRegles } from './regles.js';
 
 const DOMAINE = '@prono-hand.invalid'; // adresse factice, jamais montrée au joueur
 const MDP_MIN = 6;
@@ -88,7 +89,8 @@ export function ecranAccueil(afficher) {
       champs: [id, mdp],
       bouton: 'Entrer sur le terrain',
       action: () => signInWithEmailAndPassword(auth, verifierIdentifiant(id.entree.value) + DOMAINE, mdp.entree.value),
-      pied: el('div.pied', {}, lien('Créer un compte', inscription), lien('Mot de passe oublié', oubli)),
+      pied: el('div.pied', {}, lien('Créer un compte', inscription), lien('Mot de passe oublié', oubli),
+        lien('Comment ça marche ?', () => { afficher(el('main', {}, ecranRegles(connexion))); scrollTo(0, 0); })),
     })));
   };
 
@@ -188,7 +190,7 @@ export function ecranRefuse() {
     lien('Se déconnecter', () => signOut(auth))));
 }
 
-export function ecranProfil(zone, uid, profilInitial, ouvrirAdmin) {
+export function ecranProfil(zone, uid, profilInitial, ouvrirAdmin, ouvrirRegles) {
   const acces = el('div', {});
   const installation = blocInstallation();
   const fiche = el('div', {});
@@ -196,7 +198,9 @@ export function ecranProfil(zone, uid, profilInitial, ouvrirAdmin) {
   const majProfil = (profil) => fiche.replaceChildren(ficheProfil(profil));
   majProfil(profilInitial);
   zone.replaceChildren(fiche, acces, installation.bloc, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
-    el('div.sortie', {}, el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter')));
+    el('div.sortie', {},
+      el('button.secondaire', { type: 'button', onclick: ouvrirRegles }, 'Comment ça marche ?'),
+      el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter')));
   const stopHistorique = suivreHistorique(uid, (elements) => passes.replaceChildren(...elements));
   const arreter = () => { stopHistorique(); installation.arreter(); };
   // Bouton visible seulement pour l'admin ; nombre = null pour un joueur normal.

@@ -78,7 +78,7 @@ test('verrou : premier match à pronostiquer, Émeraude ignorée, sans heure ave
     prevu('a', '2026-12-05T19:00:00.000Z'),
     prevu('b', '2026-12-05T20:30:00.000Z'),
     prevu('c', null),
-  ], J9, LUNDI, FIN);
+  ], J9, FIN);
   assert.equal(verrouJournee, '2026-12-05T19:00:00.000Z');
   for (const id of ['a', 'b', 'c']) assert.equal(verrous.get(id), verrouJournee);
 });
@@ -89,12 +89,14 @@ test('verrou : match déplacé ou reporté à part, aucune heure connue = minuit
     prevu('tot', '2026-12-01T19:00:00.000Z', { rescheduled: true }),
     prevu('rep', '2026-12-05T18:00:00.000Z', { status: 'postponed', kickoff: null }),
     prevu('rep2', '2027-01-20T19:00:00.000Z', { status: 'postponed' }),
-  ], J9, LUNDI, FIN);
+    prevu('passe', '2026-11-20T19:00:00.000Z', { status: 'postponed' }),
+  ], J9, FIN);
   assert.equal(verrous.get('a'), '2026-12-05T19:00:00.000Z');
   assert.equal(verrous.get('tot'), '2026-12-01T19:00:00.000Z');
   assert.equal(verrous.get('rep'), FIN);
   assert.equal(verrous.get('rep2'), '2027-01-20T19:00:00.000Z');
-  assert.equal(verrousTheoriques([prevu('x', null)], J9, LUNDI, FIN).verrouJournee, '2026-12-04T23:00:00.000Z');
+  assert.equal(verrous.get('passe'), '2026-11-20T19:00:00.000Z'); // ne se rouvre pas
+  assert.equal(verrousTheoriques([prevu('x', null)], J9, FIN).verrouJournee, '2026-12-04T23:00:00.000Z');
 });
 
 test('verrou passé : ne rouvre que pour un vrai report', () => {

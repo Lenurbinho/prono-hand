@@ -3,6 +3,7 @@ import { auth, db, doc, onAuthStateChanged, onSnapshot, signOut } from './fireba
 import {
   ecranAccueil, ecranNouveauMotDePasse, ecranProfil, ecranProfilIncomplet, ecranRefuse, enInscription,
 } from './comptes.js';
+import { ecranAdmin, suivreAFaire } from './admin.js';
 import { ecranChampionnat } from './championnat.js';
 import { ecranClassement } from './classement.js';
 import { ecranPronos } from './pronos.js';
@@ -26,6 +27,8 @@ let stopProfil = () => {};
 let ecran = null; // nom de l'écran affiché
 let vue = null; // écran de l'onglet ouvert : { majProfil, arreter }
 let onglet = 'pronos';
+let aFaire = null; // nombre de choses à traiter par l'admin, null pour un joueur
+let stopAdmin = () => {};
 
 function quitter() {
   vue?.arreter();
@@ -39,13 +42,40 @@ function montrerOnglet(nom) {
   const nav = el('nav.onglets', { 'aria-label': 'Menu' }, ONGLETS.map(([cle, titre]) =>
     el('button', { type: 'button', 'aria-current': cle === nom ? 'page' : null, onclick: () => montrerOnglet(cle) },
       dessin(ICONES[cle]), titre)));
+  nav.lastElementChild.dataset.afaire = aFaire || '';
   afficher(zone, nav);
   scrollTo(0, 0);
   const uid = utilisateur.uid;
   if (nom === 'pronos') vue = ecranPronos(zone, uid, profil);
   else if (nom === 'classement') vue = ecranClassement(zone, uid);
   else if (nom === 'championnat') vue = ecranChampionnat(zone);
-  else vue = ecranProfil(zone, uid, profil);
+  else {
+    vue = ecranProfil(zone, uid, profil, () => {
+      quitter();
+      vue = ecranAdmin(zone, () => montrerOnglet('profil'));
+      scrollTo(0, 0);
+    });
+    vue.majAdmin(aFaire);
+  }
+}
+
+function suivreAdmin(uid) {
+  let stopListe = () => {};
+  const noter = (n) => {
+    aFaire = n;
+    vue?.majAdmin?.(n);
+    const bouton = document.querySelector('.onglets button:last-child');
+    if (bouton) bouton.dataset.afaire = n || '';
+  };
+  const stopDroits = onSnapshot(doc(db, 'admins', uid), (d) => {
+    stopListe();
+    stopListe = () => {};
+    if (!d.exists()) return noter(null);
+    noter(0);
+    stopListe = suivreAFaire(noter);
+    return undefined;
+  }, () => {});
+  return () => { stopDroits(); stopListe(); aFaire = null; };
 }
 
 function choisirEcran() {
@@ -83,11 +113,14 @@ document.addEventListener('inscription-finie', actualiser);
 onAuthStateChanged(auth, (u) => {
   stopProfil();
   stopProfil = () => {};
+  stopAdmin();
+  stopAdmin = () => {};
   utilisateur = u;
   profil = null;
   profilLu = false;
   actualiser();
   if (!u) return;
+  stopAdmin = suivreAdmin(u.uid);
   stopProfil = onSnapshot(doc(db, 'users', u.uid), { includeMetadataChanges: true }, (d) => {
     // Attend que Google ait bien reçu la fiche : avant, toute lecture serait refusée.
     if (d.metadata.hasPendingWrites) return;

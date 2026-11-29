@@ -37,8 +37,7 @@ export function fusionner(ancien, ffhb) {
 }
 
 /** Heure de verrouillage « théorique » de chaque match d'une journée. */
-export function verrousTheoriques(matchs, journee, maintenant, finSaison) {
-  const iso = maintenant.toISOString();
+export function verrousTheoriques(matchs, journee, finSaison) {
   const reguliers = matchs.filter(
     (m) => !m.excluded && m.kickoff && !m.rescheduled && !['postponed', 'cancelled'].includes(m.status),
   );
@@ -49,7 +48,7 @@ export function verrousTheoriques(matchs, journee, maintenant, finSaison) {
   for (const m of matchs) {
     if (m.status === 'postponed') {
       // Reporté sans nouvelle date : ouvert jusqu'à ce qu'on la connaisse.
-      verrous.set(m.id, m.kickoff && m.kickoff > iso ? m.kickoff : finSaison);
+      verrous.set(m.id, m.kickoff ?? finSaison);
     } else if (m.excluded || m.rescheduled) {
       verrous.set(m.id, m.kickoff ?? defaut);
     } else {
@@ -107,7 +106,7 @@ export function preparer(donnees, etat, maintenant) {
 
   for (const j of journees) {
     const liste = matchs.filter((m) => m.journee === j.number);
-    const { verrous, verrouJournee } = verrousTheoriques(liste, j, maintenant, finSaison);
+    const { verrous, verrouJournee } = verrousTheoriques(liste, j, finSaison);
     for (const m of liste) {
       const ancien = etat.matches.get(m.id);
       m.lockAt = verrouFinal(m, ancien?.lockAt, verrous.get(m.id), maintenant);

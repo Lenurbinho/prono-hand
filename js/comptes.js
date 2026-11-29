@@ -189,15 +189,20 @@ export function ecranRefuse() {
     lien('Se déconnecter', () => signOut(auth))));
 }
 
-export function ecranProfil(zone, uid, profilInitial) {
+export function ecranProfil(zone, uid, profilInitial, ouvrirAdmin) {
+  const acces = el('div', {});
   const fiche = el('div', {});
   const passes = el('div', {}, el('p.chargement', {}, 'Chargement…'));
   const majProfil = (profil) => fiche.replaceChildren(ficheProfil(profil));
   majProfil(profilInitial);
-  zone.replaceChildren(fiche, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
+  zone.replaceChildren(fiche, acces, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
     el('div.sortie', {}, el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter')));
   const arreter = suivreHistorique(uid, (elements) => passes.replaceChildren(...elements));
-  return { majProfil, arreter };
+  // Bouton visible seulement pour l'admin ; nombre = null pour un joueur normal.
+  const majAdmin = (nombre) => acces.replaceChildren(...(nombre === null ? [] : [
+    el('div.acces-admin', {}, el('button.principal', { type: 'button', onclick: ouvrirAdmin },
+      nombre ? `Espace admin (${nombre} à traiter)` : 'Espace admin'))]));
+  return { majProfil, majAdmin, arreter };
 }
 
 function ficheProfil(profil) {

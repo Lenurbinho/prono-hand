@@ -1,0 +1,27 @@
+# Mots de passe oubliés et « relancer le calcul », demandés par l'admin dans l'appli.
+# Lancement à la main : onglet Actions > Admin > Run workflow.
+name: Admin
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '4-59/10 * * * *'
+permissions:
+  contents: read
+concurrency: synchro
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --omit=dev
+      - id: taches
+        run: node scripts/taches-admin.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - if: steps.taches.outputs.calcul == 'true'
+        run: node scripts/synchroniser.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

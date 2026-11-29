@@ -224,3 +224,37 @@ p.bonus { min-height: 0; padding: 10px; text-align: center; border-style: solid;
 .devoiles .moi { color: var(--emeraude-vif); font-weight: 700; }
 .note-pronos { color: var(--brume); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .barre { animation: none; } }
+
+/* ---------- Admin ---------- */
+.acces-admin { padding: 0 24px 28px; }
+.acces-admin .principal { width: 100%; }
+.onglets button { position: relative; }
+.onglets [data-afaire]:not([data-afaire=""])::after {
+  content: attr(data-afaire); position: absolute; top: 8px; left: calc(50% + 10px); min-width: 20px; padding: 0 5px;
+  background: var(--resine); color: var(--nuit); font: 700 13px/20px var(--texte); border-radius: 10px;
+}
+.admin-liste { list-style: none; margin: 0; padding: 0; }
+.admin-liste > li { display: grid; gap: 10px; padding: 16px; border-top: 1px solid var(--ligne); background: var(--gradin); }
+.qui b { display: block; overflow-wrap: anywhere; }
+.qui small { color: var(--brume); font-size: 14px; }
+.gestes { display: flex; flex-wrap: wrap; gap: 8px; }
+.petit { min-height: 48px; padding: 0 18px; border: 2px solid var(--ligne); border-radius: 3px; font-weight: 700; }
+.petit.fort { background: var(--emeraude-vif); border-color: var(--emeraude-vif); color: var(--nuit); }
+.petit:disabled { opacity: .5; }
+.admin-liste summary { min-height: 44px; display: flex; align-items: center; color: var(--brume); cursor: pointer; }
+.renommer { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.renommer input, .page select { min-width: 0; min-height: 52px; padding: 0 12px; background: var(--nuit); color: var(--craie); border: 2px solid var(--ligne); border-radius: 3px; font: inherit; }
+.page select { width: 100%; }
+.choix-journee { padding: 16px; }
+.provisoire { display: block; padding: 14px; background: var(--craie); color: var(--nuit); font: 700 22px/1.2 ui-monospace, Consolas, monospace; text-align: center; user-select: all; }
+.correction { padding: 6px 0; }
+.correction .champ input { min-width: 0; background: var(--nuit); }
+.scores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.scores[hidden], .champ[hidden] { display: none; }
+.synchro { display: grid; gap: 18px; padding: 24px 16px; }
+.synchro dl div { padding: 10px 0; border-bottom: 1px solid var(--ligne); }
+.synchro dt { color: var(--brume); font-size: 14px; }
+.synchro dd { font-weight: 600; }
+.synchro .etat { margin: 0; }
+.alertes { margin: 0; padding-left: 20px; }
+a.lien { display: inline-flex; align-items: center; }

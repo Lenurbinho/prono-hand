@@ -2,27 +2,18 @@
 // Lancé par GitHub (voir .github/workflows/appli.yml). Photos dans captures/.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { mkdir, readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { synchroniser } from '../../scripts/jeu/synchro.mjs';
+import { ouvrirNavigateur } from './outils.mjs';
 
-if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('À lancer sur l’émulateur uniquement.');
 const app = initializeApp({ projectId: 'demo-prono-hand' });
 const db = getFirestore(app);
-const RACINE = new URL('../../', import.meta.url).pathname;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const URL_APPLI = 'http://127.0.0.1:5050/?emulateur';
 
-let serveur;
-let navigateur;
+let outils;
 let page;
-const erreurs = [];
-const photo = (nom) => page.screenshot({ path: `captures/${nom}.png`, fullPage: true });
+const photo = (nom) => outils.photo(nom);
 const dans = (h) => new Date(Date.now() + h * 3_600_000).toISOString();
 const jourDans = (h) => dans(h).slice(0, 10);
 
@@ -50,31 +41,14 @@ function donnees(resultat = {}) {
 }
 
 before(async () => {
-  await mkdir('captures', { recursive: true });
   await synchroniser(db, donnees());
   // Un second joueur, déjà validé, qui se trompe sur m1.
   await db.doc('users/bruno').set({ identifiant: 'bruno', pseudo: 'Bruno', status: 'approved', mustChangePassword: false, totalPoints: 0 });
   await db.doc('matches/m1/predictions/bruno').set({ choice: '1' });
-  serveur = createServer(async (req, res) => {
-    const chemin = normalize(new URL(req.url, 'http://x').pathname).replace(/^\/$/, '/index.html');
-    try {
-      const corps = await readFile(join(RACINE, chemin));
-      res.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream' }).end(corps);
-    } catch {
-      res.writeHead(404).end();
-    }
-  }).listen(5050, '127.0.0.1');
-  navigateur = await chromium.launch();
-  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
-  page = await contexte.newPage();
-  page.setDefaultTimeout(15_000);
-  page.on('pageerror', (e) => erreurs.push(e.message));
-  await page.goto(URL_APPLI);
+  outils = await ouvrirNavigateur(5050);
+  page = outils.page;
 });
-after(async () => {
-  await navigateur?.close();
-  serveur?.close();
-});
+after(() => outils?.fermer());
 
 const choix = (match, valeur) => page.locator(`[data-match="${match}"][data-choix="${valeur}"]`);
 const texte = (t) => page.getByText(t, { exact: false }).first();
@@ -252,5 +226,5 @@ test('mot de passe oublié, puis changement obligatoire', async () => {
 test('compte refusé, et aucune erreur dans la page', async () => {
   await db.doc(`users/${await uidDe('elodieb')}`).update({ status: 'refused' });
   await texte('Accès refusé').waitFor();
-  assert.deepEqual(erreurs, []);
+  assert.deepEqual(outils.erreurs, []);
 });

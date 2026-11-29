@@ -5,9 +5,9 @@ name: Synchro
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 6,12,17,21 * * 1-5' # semaine : 4 fois par jour
-    - cron: '17 6-23 * * 6' # samedi : toutes les heures
-    - cron: '17 0,7-22 * * 0' # dimanche : toutes les heures
+    - cron: '23 6,12,17,21 * * 1-5' # semaine : 4 fois par jour
+    - cron: '23 6-23 * * 6' # samedi : toutes les heures
+    - cron: '23 0,7-22 * * 0' # dimanche : toutes les heures
 permissions:
   contents: read
   actions: write # pour garder la planification active

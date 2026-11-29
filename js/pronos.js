@@ -2,20 +2,12 @@
 import {
   collection, db, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, where,
 } from './firebase.js';
-import { annoncer, cote, dessin, duree, el, heureLisible, jourLisible } from './outils.js';
+import { annoncer, cote, duree, el, heureLisible, jourLisible } from './outils.js';
+import { enteteTerrain, lireJournees, lireMatch, navette, parHeure } from './navigation.js';
 import { pointsDeLaCote } from '../scripts/jeu/points.mjs';
 
-const TERRAIN = `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMin slice"><g fill="none" stroke="currentColor" stroke-width="3"><path d="M60 0c0 80 60 125 140 125S340 80 340 0"/><path stroke-dasharray="14 11" d="M8 0c0 105 80 160 192 160S392 105 392 0"/></g></svg>`;
-const FLECHE = `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" d="M15 4l-8 8 8 8"/></svg>`;
-
-const enDate = (t) => t?.toDate?.() ?? null;
 const ouvert = (m) =>
   !m.excluded && ['scheduled', 'postponed'].includes(m.status) && m.lockAt && m.lockAt > new Date();
-const lireMatch = (d) => {
-  const m = { id: d.id, ...d.data() };
-  return { ...m, kickoff: enDate(m.kickoff), lockAt: enDate(m.lockAt) };
-};
-const parHeure = (a, b) => (a.kickoff ?? Infinity) - (b.kickoff ?? Infinity) || a.id.localeCompare(b.id);
 
 /** Monte l'écran dans `zone`. Renvoie { arreter, majProfil }. */
 export function ecranPronos(zone, uid, profilInitial) {
@@ -29,6 +21,8 @@ export function ecranPronos(zone, uid, profilInitial) {
   let verrouConnu = '';
   const pronos = new Map(); // matchId -> choix
   const envois = new Map(); // matchId -> 'envoi' | 'ok' | 'erreur'
+  const devoiles = new Map(); // matchId -> pronos des joueurs (null pendant le chargement)
+  let joueurs = null; // uid -> pseudo
   const arrets = [];
 
   const peutJouer = () => profil.status === 'approved';
@@ -81,9 +75,7 @@ export function ecranPronos(zone, uid, profilInitial) {
 
   async function demarrer() {
     const { docs } = await getDocs(collection(db, 'journees'));
-    journees = docs
-      .map((d) => ({ ...d.data(), lockAt: enDate(d.data().lockAt) }))
-      .sort((a, b) => a.number - b.number);
+    journees = lireJournees(docs);
     if (!journees.length) {
       zone.replaceChildren(el('p.chargement', {}, 'Le calendrier arrive bientôt.'));
       return;
@@ -142,6 +134,44 @@ export function ecranPronos(zone, uid, profilInitial) {
     } catch (e) {
       annoncer(refus(e), 'ko');
     }
+  }
+
+  // ---------- Pronos des autres (lisibles seulement après verrouillage) ----------
+  async function devoiler(m) {
+    if (devoiles.has(m.id)) {
+      devoiles.delete(m.id);
+      return dessiner();
+    }
+    devoiles.set(m.id, null);
+    dessiner();
+    try {
+      joueurs ??= new Map((await getDocs(collection(db, 'users'))).docs.map((d) => [d.id, d.data().pseudo]));
+      const { docs } = await getDocs(collection(db, 'matches', m.id, 'predictions'));
+      devoiles.set(m.id, docs.map((d) => ({ uid: d.id, choice: d.data().choice, pseudo: joueurs.get(d.id) ?? 'Joueur' }))
+        .sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr')));
+    } catch {
+      devoiles.delete(m.id);
+      annoncer('Impossible de charger les pronos.', 'ko');
+    }
+    return dessiner();
+  }
+
+  function pronosDesAutres(m) {
+    if (!m.lockAt || m.lockAt > new Date() || m.status === 'cancelled') return null;
+    const liste = devoiles.get(m.id);
+    const ouvertIci = devoiles.has(m.id);
+    const bouton = el('button.devoiler', {
+      type: 'button', 'data-devoiler': m.id, 'aria-expanded': String(ouvertIci), onclick: () => devoiler(m),
+    }, ouvertIci ? 'Masquer les pronos' : 'Voir les pronos des joueurs');
+    if (!ouvertIci) return [bouton];
+    if (!liste) return [bouton, el('p.note-pronos', {}, 'Chargement…')];
+    if (!liste.length) return [bouton, el('p.note-pronos', {}, 'Personne n’a pronostiqué ce match.')];
+    return [bouton, el('div.devoiles', {}, ['1', 'N', '2'].map((v) => {
+      const noms = liste.filter((p) => p.choice === v);
+      return el('div', { class: m.outcome === v ? 'gagnant' : '' },
+        el('b', {}, `${v} · ${noms.length}`),
+        noms.map((p) => el('span', { class: p.uid === uid ? 'moi' : '' }, p.pseudo)));
+    }))];
   }
 
   // ---------- Affichage ----------
@@ -215,7 +245,8 @@ export function ecranPronos(zone, uid, profilInitial) {
         tuile(m, '1', `Victoire ${m.home}`, actif),
         tuile(m, 'N', 'Match nul', actif),
         tuile(m, '2', `Victoire ${m.away}`, actif)),
-      ligneBonus(m));
+      ligneBonus(m),
+      pronosDesAutres(m));
   }
 
   function bandeauEmeraude(m) {
@@ -229,17 +260,10 @@ export function ecranPronos(zone, uid, profilInitial) {
   }
 
   function entete() {
-    const j = journees[index];
-    const bouton = (pas, libelle) => el('button.fleche', {
-      type: 'button', 'aria-label': libelle, disabled: !journees[index + pas], class: pas > 0 ? 'fleche droite' : 'fleche',
-      onclick: () => ouvrirJournee(index + pas),
-    }, dessin(FLECHE));
     const aFaire = matchs.filter((m) => !m.excluded);
     const faits = aFaire.filter((m) => pronos.get(m.id)).length;
-    return el('header.terrain', {},
-      dessin(TERRAIN, 'lignes'),
-      el('div.navette', {}, bouton(-1, 'Journée précédente'),
-        el('h1', {}, el('small', {}, 'Journée'), String(j.number)), bouton(1, 'Journée suivante')),
+    return enteteTerrain(
+      navette(journees, index, ouvrirJournee),
       el('p.decompte', { id: 'decompte' }),
       aFaire.length ? el('p.jauge', { 'aria-label': `${faits} pronos sur ${aFaire.length}` },
         aFaire.map((m) => el('i', { class: pronos.get(m.id) ? 'plein' : '' })), el('span', {}, `${faits}/${aFaire.length}`)) : null);
@@ -289,6 +313,7 @@ export function ecranPronos(zone, uid, profilInitial) {
     zone.replaceChildren(...contenu);
     // Garde la position du clavier après un nouveau dessin.
     if (focus.match) zone.querySelector(`[data-match="${focus.match}"][data-choix="${focus.choix}"]`)?.focus({ preventScroll: true });
+    else if (focus.devoiler) zone.querySelector(`[data-devoiler="${focus.devoiler}"]`)?.focus({ preventScroll: true });
     else if (focus.bonus) zone.querySelector(`[data-bonus="${focus.bonus}"]`)?.focus({ preventScroll: true });
     majDecompte();
   }

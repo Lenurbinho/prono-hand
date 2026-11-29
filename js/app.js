@@ -3,6 +3,8 @@ import { auth, db, doc, onAuthStateChanged, onSnapshot, signOut } from './fireba
 import {
   ecranAccueil, ecranNouveauMotDePasse, ecranProfil, ecranProfilIncomplet, ecranRefuse, enInscription,
 } from './comptes.js';
+import { ecranChampionnat } from './championnat.js';
+import { ecranClassement } from './classement.js';
 import { ecranPronos } from './pronos.js';
 import { dessin, el } from './outils.js';
 
@@ -11,21 +13,23 @@ const afficher = (...contenu) => racine.replaceChildren(...contenu);
 
 const ICONES = {
   pronos: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3zM9 5v14M15 5v14"/></svg>',
+  classement: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 21h20M3 21v-8h6M9 21V4h6v17M15 10h6v11"/></svg>',
+  championnat: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M4 8c5 1 8 5 8 13M20 8c-5 1-8 5-8 13M5 6c5 3 9 3 14 0"/></svg>',
   profil: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 3l4 3 4-3 5 4-3 4v10H6V11L3 7z"/></svg>',
 };
-const ONGLETS = [['pronos', 'Pronos'], ['profil', 'Profil']];
+const ONGLETS = [['pronos', 'Pronos'], ['classement', 'Classement'], ['championnat', 'Championnat'], ['profil', 'Profil']];
 
 let utilisateur = null;
 let profil = null;
 let profilLu = false;
 let stopProfil = () => {};
 let ecran = null; // nom de l'écran affiché
-let pronos = null; // écran des pronos en cours
+let vue = null; // écran de l'onglet ouvert : { majProfil, arreter }
 let onglet = 'pronos';
 
 function quitter() {
-  pronos?.arreter();
-  pronos = null;
+  vue?.arreter();
+  vue = null;
 }
 
 function montrerOnglet(nom) {
@@ -37,8 +41,11 @@ function montrerOnglet(nom) {
       dessin(ICONES[cle]), titre)));
   afficher(zone, nav);
   scrollTo(0, 0);
-  if (nom === 'pronos') pronos = ecranPronos(zone, utilisateur.uid, profil);
-  else zone.append(ecranProfil(profil));
+  const uid = utilisateur.uid;
+  if (nom === 'pronos') vue = ecranPronos(zone, uid, profil);
+  else if (nom === 'classement') vue = ecranClassement(zone, uid);
+  else if (nom === 'championnat') vue = ecranChampionnat(zone);
+  else vue = ecranProfil(zone, uid, profil);
 }
 
 function choisirEcran() {
@@ -56,7 +63,7 @@ function actualiser() {
   if (voulu === 'attente' && enInscription()) return;
   if (voulu === ecran) {
     if (voulu === 'jeu') {
-      if (pronos) pronos.majProfil(profil);
+      if (vue) vue.majProfil(profil);
       else montrerOnglet(onglet);
     }
     return;

@@ -77,7 +77,7 @@ export function cleDePoints(m) {
   if (m.excluded) return null;
   if (m.status === 'cancelled') return 'cancelled';
   if (m.status !== 'finished' || !m.outcome) return null;
-  return `${m.outcome}@${m.frozenOdds ? m.frozenOdds[m.outcome] : 0}`;
+  return `${m.outcome}@${m.frozenOdds ? m.frozenOdds[m.outcome] : 0}@${m.homeScore}-${m.awayScore}`;
 }
 
 /**

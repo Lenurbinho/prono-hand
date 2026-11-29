@@ -156,3 +156,71 @@ p.bonus { min-height: 0; padding: 10px; text-align: center; border-style: solid;
 #annonce.ko { background: var(--alerte); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- Classements ---------- */
+.terrain h1.titre-page { font: 900 56px/1 var(--titre); padding: 14px 0 8px; }
+.bascule { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--ligne); }
+.bascule button { min-height: 52px; font-weight: 700; color: var(--brume); }
+.bascule [aria-pressed="true"] { color: var(--nuit); background: var(--emeraude-vif); }
+.vide { padding: 32px 24px; text-align: center; color: var(--brume); }
+.classement, .historique, .resultats { list-style: none; margin: 0; padding: 0; }
+.classement li { border-bottom: 1px solid var(--ligne); }
+.classement button {
+  position: relative; width: 100%; min-height: 64px; padding: 8px 16px; text-align: left;
+  display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px;
+}
+.classement button > :not(.barre) { position: relative; }
+.barre { position: absolute; inset: 0 auto 0 0; width: calc(var(--part) * 100%); background: var(--gradin); transform-origin: left; animation: montee .5s ease-out; }
+@keyframes montee { from { transform: scaleX(0); } }
+.rang { font: 900 34px/1 var(--titre); color: var(--brume); }
+.joueur { min-width: 0; overflow-wrap: anywhere; }
+.joueur b, .detail b { display: block; line-height: 1.25; }
+.joueur small, .detail small { color: var(--brume); font-size: 14px; }
+.total { font: 900 32px/1 var(--titre); font-variant-numeric: tabular-nums; }
+.classement .moi .barre { background: var(--sol); }
+.classement .moi :is(.rang, small) { color: var(--craie); }
+
+.fiche { padding: calc(12px + env(safe-area-inset-top)) 16px 18px; background: var(--sol); }
+.fiche .lien { color: var(--craie); }
+.fiche h1 { font: 900 54px/1 var(--titre); overflow-wrap: anywhere; }
+.titre-section { font: 800 30px/1 var(--titre); padding: 0 24px; }
+.profil dl { margin-bottom: 20px; }
+.sortie { padding: 32px 24px 0; }
+.avec-total { display: flex; justify-content: space-between; }
+.historique li { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--ligne); background: var(--gradin); }
+.choisi-passe { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--alerte); border-radius: 3px; font: 800 22px/1 var(--titre); }
+.juste .choisi-passe { background: var(--emeraude-vif); border-color: var(--emeraude-vif); color: var(--nuit); }
+.juste .total { color: var(--emeraude-vif); }
+.faux .total { color: var(--brume); }
+
+/* ---------- Championnat ---------- */
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table thead th { padding: 12px 3px 8px; font-size: 13px; font-weight: 600; color: var(--brume); }
+.table :is(td, th) { text-align: center; padding: 9px 3px; }
+.table tbody tr { border-top: 1px solid var(--ligne); }
+.table :is(thead th:nth-child(2), tbody th) { text-align: left; font-weight: 700; line-height: 1.25; }
+.table :is(td, thead th):first-child { padding-left: 12px; }
+.table :is(td, th):last-child { padding-right: 14px; }
+.pts { font: 900 24px/1 var(--titre); }
+.table .moi { background: var(--sol); }
+.forme { display: flex; gap: 3px; margin-top: 5px; }
+.forme i { width: 16px; height: 16px; display: grid; place-items: center; font: 700 11px/1 var(--texte); border-radius: 2px; background: var(--ligne); }
+.forme .V { background: var(--emeraude-vif); color: var(--nuit); }
+.forme .D { background: none; box-shadow: inset 0 0 0 1px var(--brume); color: var(--brume); }
+.table .moi .D { color: var(--craie); }
+.resultats li { display: grid; grid-template-columns: 1fr 82px 1fr; gap: 8px; align-items: center; min-height: 60px; padding: 10px 16px; border-top: 1px solid var(--ligne); background: var(--gradin); line-height: 1.25; }
+.resultats :is(.score, .heure) { text-align: center; }
+.resultats .heure { color: var(--brume); font-size: 14px; }
+.resultats .vainqueur { font-weight: 700; }
+.resultats .moi { background: var(--sol); }
+.resultats .moi .heure { color: var(--craie); }
+
+/* ---------- Pronos des autres ---------- */
+.devoiler { width: 100%; min-height: 48px; margin-top: 6px; color: var(--emeraude-vif); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.devoiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.devoiles > div { display: grid; align-content: start; gap: 3px; padding: 8px; border-top: 3px solid var(--ligne); font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
+.devoiles .gagnant { border-color: var(--emeraude-vif); }
+.devoiles .moi { color: var(--emeraude-vif); font-weight: 700; }
+.note-pronos { color: var(--brume); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .barre { animation: none; } }

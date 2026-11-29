@@ -3,6 +3,7 @@ import {
   auth, createUserWithEmailAndPassword, db, deleteDoc, doc, serverTimestamp, setDoc,
   signInWithEmailAndPassword, signOut, updateDoc, updatePassword, writeBatch,
 } from './firebase.js';
+import { suivreHistorique } from './historique.js';
 import { annoncer, dessin, el, normaliser } from './outils.js';
 
 const DOMAINE = '@prono-hand.invalid'; // adresse factice, jamais montrée au joueur
@@ -188,13 +189,23 @@ export function ecranRefuse() {
     lien('Se déconnecter', () => signOut(auth))));
 }
 
-export function ecranProfil(profil) {
+export function ecranProfil(zone, uid, profilInitial) {
+  const fiche = el('div', {});
+  const passes = el('div', {}, el('p.chargement', {}, 'Chargement…'));
+  const majProfil = (profil) => fiche.replaceChildren(ficheProfil(profil));
+  majProfil(profilInitial);
+  zone.replaceChildren(fiche, el('h2.titre-section', {}, 'Mes pronos passés'), passes,
+    el('div.sortie', {}, el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter')));
+  const arreter = suivreHistorique(uid, (elements) => passes.replaceChildren(...elements));
+  return { majProfil, arreter };
+}
+
+function ficheProfil(profil) {
   const statut = profil.status === 'approved' ? 'Joueur validé' : 'En attente de validation par l’admin';
   return el('section.profil', {},
     el('h1', {}, profil.pseudo),
     el('dl', {},
       el('div', {}, el('dt', {}, 'Identifiant'), el('dd', {}, profil.identifiant)),
       el('div', {}, el('dt', {}, 'Compte'), el('dd', {}, statut)),
-      el('div', {}, el('dt', {}, 'Points'), el('dd.gros', {}, String(profil.totalPoints ?? 0)))),
-    el('button.secondaire', { type: 'button', onclick: () => signOut(auth) }, 'Se déconnecter'));
+      el('div', {}, el('dt', {}, 'Points'), el('dd.gros', {}, String(profil.totalPoints ?? 0)))));
 }

@@ -34,7 +34,7 @@ function donnees(resultat = {}) {
     excluded: false, rescheduled: false, source: 'ffhb', ...plus,
   });
   return {
-    teams: noms.map((name, i) => ({ id: `t${i}`, name })),
+    teams: noms.map((name, i) => ({ id: `t${i}`, name, shortName: name.split(' ')[0], isMyTeam: i === 6 })),
     journees: [
       { number: 8, startDate: jourDans(-180), endDate: jourDans(-156) },
       { number: 9, startDate: jourDans(50), endDate: jourDans(60) },
@@ -44,7 +44,7 @@ function donnees(resultat = {}) {
       m('m1', 0, 1, dans(50), resultat), m('m2', 2, 3, dans(51)), m('m3', 4, 5, dans(52)),
       m('em', 6, 7, dans(49), { excluded: true }),
     ],
-    standings: [],
+    standings: noms.map((team, i) => ({ place: i + 1, teamId: `t${i}`, team, points: 24 - 2 * i, played: 8, won: 8 - i, drawn: 0, lost: i, diff: 60 - 15 * i })),
     warnings: [],
   };
 }
@@ -52,6 +52,9 @@ function donnees(resultat = {}) {
 before(async () => {
   await mkdir('captures', { recursive: true });
   await synchroniser(db, donnees());
+  // Un second joueur, déjà validé, qui se trompe sur m1.
+  await db.doc('users/bruno').set({ identifiant: 'bruno', pseudo: 'Bruno', status: 'approved', mustChangePassword: false, totalPoints: 0 });
+  await db.doc('matches/m1/predictions/bruno').set({ choice: '1' });
   serveur = createServer(async (req, res) => {
     const chemin = normalize(new URL(req.url, 'http://x').pathname).replace(/^\/$/, '/index.html');
     try {
@@ -159,11 +162,51 @@ test('match verrouillé puis terminé : points affichés', async () => {
   await photo('5-resultat');
 });
 
+test('pronos des autres, visibles après verrouillage', async () => {
+  await page.locator('[data-devoiler="m1"]').click();
+  await page.locator('.devoiles').getByText('Bruno').waitFor();
+  await page.locator('.devoiles .gagnant').getByText('Élo').waitFor();
+  await photo('5b-pronos-des-autres');
+});
+
+test('classement des joueurs, journée et fiche', async () => {
+  await page.getByRole('button', { name: 'Classement', exact: true }).click();
+  await page.locator('.classement .moi').waitFor();
+  assert.deepEqual(await page.locator('.classement b').allTextContents(), ['Élo', 'Bruno']);
+  await page.waitForTimeout(600);
+  await photo('8-classement');
+  await page.locator('[data-joueur="bruno"]').click();
+  await texte('Ses pronos passés').waitFor();
+  await page.locator('.historique .faux').waitFor();
+  await page.getByRole('button', { name: 'Retour au classement' }).click();
+  await page.getByRole('button', { name: 'Par journée' }).click();
+  await page.locator('.navette h1').getByText('9').waitFor();
+  assert.equal(await page.locator('.classement li').count(), 2);
+});
+
+test('championnat : classement et résultats', async () => {
+  await page.getByRole('button', { name: 'Championnat' }).click();
+  await page.locator('.table .moi').getByText('Émeraude').waitFor();
+  assert.equal(await page.locator('.table tbody tr').count(), 8);
+  await photo('9-championnat');
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Résultats' }).click();
+  await texte('35 – 20').waitFor();
+  await page.getByRole('button', { name: 'Journée suivante' }).click();
+  await texte('24 – 29').waitFor();
+  await photo('10-resultats');
+  await page.getByRole('button', { name: 'Pronos', exact: true }).click();
+});
+
 test('journée précédente, profil et déconnexion', async () => {
   await page.getByRole('button', { name: 'Journée précédente' }).click();
   await texte('35 – 20').waitFor();
   await page.getByRole('button', { name: 'Profil' }).click();
   await texte('Joueur validé').waitFor();
+  await page.locator('.historique .juste').waitFor();
+  await texte('bonus ×3').waitFor();
   await photo('6-profil');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByRole('heading', { name: 'Connexion' }).waitFor();

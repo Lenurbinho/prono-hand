@@ -120,8 +120,8 @@ test('correction admin : gardée, sauf résultat FFHB nouveau ou nouvelle date a
 });
 
 test('points à refaire : selon l’état du match', () => {
-  const m = { excluded: false, status: 'finished', outcome: '1', frozenOdds: { 1: 1.4 } };
-  assert.equal(cleDePoints(m), '1@1.4');
+  const m = { excluded: false, status: 'finished', outcome: '1', frozenOdds: { 1: 1.4 }, homeScore: 30, awayScore: 20 };
+  assert.equal(cleDePoints(m), '1@1.4@30-20');
   assert.equal(cleDePoints({ ...m, excluded: true }), null);
   assert.equal(cleDePoints({ ...m, status: 'cancelled' }), 'cancelled');
   assert.equal(cleDePoints({ ...m, status: 'live', outcome: null }), null);

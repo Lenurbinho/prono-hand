@@ -9,6 +9,10 @@ export function evaluer(match, choix, avecBonus) {
   const cote = match.frozenOdds?.[choix] ?? 0;
   return {
     journee: match.journee,
+    home: match.home ?? null,
+    away: match.away ?? null,
+    homeScore: match.homeScore ?? null,
+    awayScore: match.awayScore ?? null,
     choice: choix,
     outcome: match.outcome,
     odds: cote,

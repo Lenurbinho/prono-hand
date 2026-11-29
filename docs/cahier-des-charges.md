@@ -46,12 +46,16 @@ Le modèle doit rester **simple, explicable et stable** :
 - La cote affichée au joueur est celle qui compte : elle est **figée au verrouillage de la journée** et stockée sur le match (avant : au coup d'envoi de chaque match ; modifié pour suivre la décision sur le délai de prono).
 - Prévoir une petite page « Comment sont calculées les cotes ? » en langage simple.
 
+- **Réglages retenus** (`scripts/jeu/cotes.mjs`) : vitesse 60, avantage à domicile 50, écart de buts plafonné à 12, forme jusqu'à ±40. En rejouant la saison (34 matchs testés), le favori gagne environ 3 fois sur 4. Conséquence du plafond à 6,00 : **le nul est presque toujours à 6,00** (60 points).
+
 ## 5. Règles particulières
-- **Verrouillage** (décision d'Alexandre) : toute la journée se verrouille **au coup d'envoi de son premier match**. Le contrôle est fait par les règles Firestore (`request.time < match.lockAt`). Valeurs par défaut, à confirmer à l'étape 2 :
+- **Verrouillage** (décision d'Alexandre) : toute la journée se verrouille **au coup d'envoi de son premier match**. Le contrôle est fait par les règles Firestore (`request.time < match.lockAt`). Valeurs par défaut, en place depuis l'étape 3 :
   - le « premier match » est le premier match **à pronostiquer** : ceux d'Émeraude 2 ne comptent pas ;
   - un match déplacé hors du week-end de sa journée (`rescheduled`) se verrouille à son propre coup d'envoi, sans bloquer les autres ;
   - un match sans heure connue se verrouille avec le reste de sa journée, ou à défaut au premier jour de la journée à 0 h.
 - **Match reporté** : par défaut, les pronos sont conservés et le match reste ouvert jusqu'à son nouveau coup d'envoi. S'il est annulé, il ne rapporte de points à personne et le bonus éventuellement placé dessus est rendu.
+- **Verrou définitif** : un match verrouillé ne rouvre que s'il est vraiment reporté à une date future. Ses pronos ont alors déjà été visibles.
+- **Correction de l'admin** : elle prime sur la FFHB, sauf si la FFHB publie un résultat que l'admin n'a pas saisi, ou une nouvelle date pour un match reporté.
 - **Forfait ou match perdu par pénalité** (codes FFHB « FO » et « PE ») : par défaut, il compte comme une victoire normale de l'équipe déclarée gagnante.
 - **Pronos des autres** : par défaut, ils deviennent visibles une fois le match verrouillé.
 
@@ -76,9 +80,10 @@ Les droits sont dans `firestore.rules`, testés par `npm run test:regles` (sur G
 - `teams/{teamId}` : nom, nom court, note de force, forme, `isMyTeam` (Émeraude 2).
 - `journees/{numero}` : dates, classement de la journée.
 - `matches/{matchId}` : journée, date et heure (`kickoff`), domicile, extérieur, `status` (`scheduled` / `live` / `finished` / `postponed` / `cancelled`, et `awaiting` : joué, résultat pas encore publié), `lockAt` (heure de verrouillage), `rescheduled` (déplacé hors de son week-end), score, type de résultat (normal / forfait / pénalité), cotes courantes, cotes figées, `excluded` (true si Émeraude 2), source (`ffhb` / `manual`).
-- `matches/{matchId}/predictions/{uid}` : `choice` (`1` / `N` / `2`), `updatedAt`, et `points` ajouté par le script. Placé sous le match pour que la règle « visible seulement après verrouillage » soit infalsifiable.
+- `matches/{matchId}/predictions/{uid}` : `choice` (`1` / `N` / `2`), `updatedAt`. Placé sous le match pour que la règle « visible seulement après verrouillage » soit infalsifiable.
 - `bonuses/{uid}` : `matchId`, `updatedAt`. Séparé de `users`, qui est lisible par tous : sinon on verrait où les autres posent leur bonus. Déplaçable ou retirable tant que le match n'est pas verrouillé.
-- `history/{uid}` : bilan du joueur, écrit par le script, uniquement sur des matchs verrouillés.
+- `history/{uid}` : bilan du joueur (choix, cote, bonus, points par match), écrit par le script, uniquement sur des matchs verrouillés.
+- `standings/players` : classement général des joueurs. Celui de chaque journée est dans `journees/{numero}.ranking`.
 - `standings/current` : classement FFHB de la poule, recopié par le script.
 - `meta/sync` : date de la dernière synchro réussie et éventuelle erreur (admin seulement).
 - `commands/recalc` : `requestedAt`, écrit par le bouton « relancer le calcul », lu par l'Action.
@@ -88,7 +93,7 @@ L'admin peut corriger date, état et score d'un match, mais **pas** les cotes, l
 ## 8. Feuille de route
 1. ✅ **Données FFHB** *(fait, voir CLAUDE.md, section Championnat)* : comprendre la source et écrire le script de récupération (calendrier, résultats, classement). Le tester en local, avec un export JSON lisible.
 2. ✅ **Mise en place de Firebase** *(faite, voir `docs/guide-firebase.md`)* : guider Alexandre pas à pas (création du projet, activation de l'authentification et de Firestore, clé de compte de service, Secrets GitHub). Écrire les règles de sécurité.
-3. **GitHub Action** de synchro + calcul des cotes + attribution des points.
+3. ✅ **GitHub Action** de synchro + calcul des cotes + attribution des points *(faite ; `.github/workflows/synchro.yml`)*. L'Action des mots de passe oubliés et du bouton « relancer le calcul » (toutes les 10 min) est faite à l'étape 6, avec l'écran admin.
 4. **Appli** : connexion/inscription, journée en cours et pronos, bonus.
 5. **Écrans** classement joueurs, championnat et historique.
 6. **Admin** : validation des inscrits, correction manuelle.
